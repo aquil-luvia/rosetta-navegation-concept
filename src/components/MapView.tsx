@@ -21,6 +21,7 @@ const OSM_STYLE: StyleSpecification = {
 
 export function MapView() {
   const phase = useNav((s) => s.phase)
+  const correcting = useNav((s) => s.correcting)
   const setFollow = useNav((s) => s.setFollow)
 
   return (
@@ -31,12 +32,13 @@ export function MapView() {
       maxZoom={20}
       style={{ position: 'absolute', inset: 0 }}
       onDragStart={() => {
-        if (phase === 'navigating') setFollow(false)
+        if (phase === 'navigating' && !correcting) setFollow(false)
       }}
     >
       <CameraController />
       <Trail />
       <PointMarkers />
+      <GpsMarker />
       <PositionMarker />
     </Map>
   )
@@ -52,6 +54,7 @@ function CameraController() {
   const follow = useNav((s) => s.follow)
   const headingUp = useNav((s) => s.headingUp)
   const trail = useNav((s) => s.trail)
+  const correcting = useNav((s) => s.correcting)
   const centeredOnGps = useRef(false)
 
   // Al elegir el punto A, centrar una vez en el GPS si hay señal.
@@ -72,6 +75,13 @@ function CameraController() {
     if (!map || phase !== 'navigating' || !follow || !position) return
     map.easeTo({ center: position, bearing, duration: 250 })
   }, [map, phase, follow, position, bearing])
+
+  // Al empezar una corrección, centrar la mira en la posición estimada y acercar.
+  useEffect(() => {
+    if (!map || !correcting) return
+    const { estimate } = useNav.getState()
+    if (estimate) map.easeTo({ center: estimate.position, zoom: Math.max(map.getZoom(), 18), duration: 400 })
+  }, [map, correcting])
 
   // Encuadrar el recorrido completo al terminar.
   useEffect(() => {
@@ -116,8 +126,14 @@ function Trail() {
 function PointMarkers() {
   const pointA = useNav((s) => s.pointA)
   const pointB = useNav((s) => s.pointB)
+  const fixes = useNav((s) => s.manualFixes)
   return (
     <>
+      {fixes.map((p, i) => (
+        <Marker key={i} longitude={p[0]} latitude={p[1]} anchor="center">
+          <div className="pin pin-fix">{i + 1}</div>
+        </Marker>
+      ))}
       {pointA && (
         <Marker longitude={pointA[0]} latitude={pointA[1]} anchor="center">
           <div className="pin pin-a">A</div>
@@ -132,10 +148,23 @@ function PointMarkers() {
   )
 }
 
+/** Posición GPS cruda, solo como referencia visual para comparar con los sensores. */
+function GpsMarker() {
+  const phase = useNav((s) => s.phase)
+  const gps = useNav((s) => s.gps)
+  if (!gps || (phase !== 'navigating' && phase !== 'placing-a')) return null
+  return (
+    <Marker longitude={gps.position[0]} latitude={gps.position[1]} anchor="center">
+      <div className="gps-dot" title={`GPS ±${Math.round(gps.accuracy)} m`} />
+    </Marker>
+  )
+}
+
 function PositionMarker() {
   const phase = useNav((s) => s.phase)
   const position = useNav((s) => s.estimate?.position)
   const heading = useNav((s) => s.heading)
+  const correcting = useNav((s) => s.correcting)
   if (phase !== 'navigating' || !position) return null
   return (
     <Marker
@@ -145,7 +174,7 @@ function PositionMarker() {
       rotation={heading ?? 0}
       rotationAlignment="map"
     >
-      <div className={heading == null ? 'me me-no-heading' : 'me'} />
+      <div className={`${heading == null ? 'me me-no-heading' : 'me'} ${correcting ? 'me-faded' : ''}`} />
     </Marker>
   )
 }

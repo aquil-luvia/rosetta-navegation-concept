@@ -18,6 +18,9 @@ export function Hud() {
   const stepLength = useNav((s) => s.stepLength)
   const pointA = useNav((s) => s.pointA)
   const estimate = useNav((s) => s.estimate)
+  const gpsCorrection = useNav((s) => s.gpsCorrection)
+  const gpsCorrections = useNav((s) => s.gpsCorrections)
+  const manualFixes = useNav((s) => s.manualFixes)
 
   if (sensorStatus !== 'active' && phase !== 'navigating') return null
 
@@ -37,7 +40,13 @@ export function Hud() {
         <>
           <Stat label="Pasos" value={`${steps} · ${(steps * stepLength).toFixed(0)} m`} />
           <Stat label="Desde A" value={fromA == null ? '—' : `${fromA.toFixed(1)} m`} />
-          <Stat label="Incert." value={estimate ? `±${Math.sqrt(estimate.variance).toFixed(1)} m` : '—'} />
+          <Stat label="Incert." value={estimate ? `±${estimate.uncertainty.toFixed(1)} m` : '—'} />
+          <Stat
+            label="Correc. GPS"
+            value={gpsCorrection ? String(gpsCorrections) : 'apagada'}
+            tone={gpsCorrection && gpsCorrections > 0 ? 'warn' : undefined}
+          />
+          <Stat label="Puntos" value={String(manualFixes.length)} />
         </>
       )}
     </div>

@@ -10,6 +10,7 @@
   --danger: #f87171;
   --a: #16a34a;
   --b: #dc2626;
+  --fix: #f59e0b;
 
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   color: var(--text);
@@ -42,7 +43,7 @@ body,
   position: absolute;
   top: calc(env(safe-area-inset-top) + 10px);
   left: 10px;
-  right: 10px;
+  right: 58px; /* deja sitio al botón de info */
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
@@ -236,4 +237,109 @@ body,
   border: 3px solid #fff;
   border-radius: 50%;
   background: var(--accent);
+}
+
+/* Posición GPS cruda (referencia). */
+.gps-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: rgba(100, 116, 139, 0.85);
+  border: 2px solid #fff;
+}
+
+/* ---------- Interruptor ---------- */
+.switch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+}
+
+.switch input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--accent);
+}
+
+.switch span {
+  display: flex;
+  flex-direction: column;
+}
+
+.switch small {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* ---------- Corrección manual ---------- */
+.pin-fix {
+  width: 24px;
+  height: 24px;
+  font-size: 12px;
+  border-width: 2px;
+  background: var(--fix);
+}
+
+.crosshair-fix::before,
+.crosshair-fix::after {
+  background: var(--fix);
+}
+
+.btn.fix {
+  border-color: var(--fix);
+  color: var(--fix);
+}
+
+.me-faded {
+  opacity: 0.45;
+}
+
+/* ---------- Info / versión ---------- */
+.info-btn {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 10px);
+  right: 10px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: var(--panel);
+  color: var(--text);
+  font: italic 700 18px Georgia, serif;
+  cursor: pointer;
+}
+
+.info-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+
+.info-card {
+  width: 100%;
+  max-width: 320px;
+  background: var(--bg);
+  border-radius: 16px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-align: center;
+}
+
+.info-card h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.info-version {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
 }

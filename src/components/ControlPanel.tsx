@@ -19,6 +19,12 @@ export function ControlPanel({ navigationAvailable }: { navigationAvailable: boo
     nav.placeA([c.lng, c.lat])
   }
 
+  const confirmFix = () => {
+    if (!map) return
+    const c = map.getCenter()
+    nav.applyManualFix([c.lng, c.lat])
+  }
+
   const finish = () => {
     nav.markB()
     disableSensors()
@@ -58,6 +64,7 @@ export function ControlPanel({ navigationAvailable }: { navigationAvailable: boo
             />
             m
           </label>
+          <GpsToggle />
           <button className="btn primary" disabled={nav.sensorStatus === 'requesting'} onClick={start}>
             {nav.sensorStatus === 'requesting' ? 'Pidiendo permisos…' : 'Iniciar navegación'}
           </button>
@@ -66,19 +73,37 @@ export function ControlPanel({ navigationAvailable }: { navigationAvailable: boo
 
       {nav.phase === 'placing-a' && (
         <>
-          <p className="panel-note">Mueve el mapa hasta que la mira quede sobre tu posición.</p>
+          <p className="panel-note">
+            Párate en un punto que conozcas y mueve el mapa hasta que la mira quede sobre él.
+          </p>
           <div className="row">
             <button className="btn" onClick={cancel}>
               Cancelar
             </button>
             <button className="btn primary" onClick={placeA}>
-              Fijar punto A
+              Marcar punto de partida
             </button>
           </div>
         </>
       )}
 
-      {nav.phase === 'navigating' && (
+      {nav.phase === 'navigating' && nav.correcting && (
+        <>
+          <p className="panel-note">
+            Mueve el mapa hasta que la mira quede sobre el punto conocido donde estás parado.
+          </p>
+          <div className="row">
+            <button className="btn" onClick={nav.cancelCorrecting}>
+              Cancelar
+            </button>
+            <button className="btn primary" onClick={confirmFix}>
+              Corregir aquí
+            </button>
+          </div>
+        </>
+      )}
+
+      {nav.phase === 'navigating' && !nav.correcting && (
         <>
           <div className="row">
             <button className={`btn toggle ${nav.follow ? 'on' : ''}`} onClick={() => nav.setFollow(!nav.follow)}>
@@ -91,6 +116,10 @@ export function ControlPanel({ navigationAvailable }: { navigationAvailable: boo
               Rumbo arriba
             </button>
           </div>
+          <GpsToggle />
+          <button className="btn fix" onClick={nav.startCorrecting}>
+            Corregir posición
+          </button>
           <div className="row">
             <button className="btn" onClick={cancel}>
               Cancelar
@@ -108,5 +137,19 @@ export function ControlPanel({ navigationAvailable }: { navigationAvailable: boo
         </button>
       )}
     </div>
+  )
+}
+
+function GpsToggle() {
+  const gpsCorrection = useNav((s) => s.gpsCorrection)
+  const setGpsCorrection = useNav((s) => s.setGpsCorrection)
+  return (
+    <label className="switch">
+      <input type="checkbox" checked={gpsCorrection} onChange={(e) => setGpsCorrection(e.target.checked)} />
+      <span>
+        Corrección GPS
+        <small>{gpsCorrection ? 'solo si los sensores se desvían mucho' : 'navegación solo con sensores'}</small>
+      </span>
+    </label>
   )
 }

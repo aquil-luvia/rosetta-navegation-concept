@@ -8,6 +8,8 @@ export interface SavedSession {
   pointB: LngLat
   trail: LngLat[]
   steps: number
+  /** Puntos de corrección manual (opcional: las sesiones antiguas no lo tienen). */
+  fixes?: LngLat[]
 }
 
 const KEY = 'sessions'
