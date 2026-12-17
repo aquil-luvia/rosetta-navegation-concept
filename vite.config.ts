@@ -6,8 +6,8 @@ import { VitePWA } from 'vite-plugin-pwa'
 export default defineConfig({
   // GitHub Pages sirve el sitio en https://<usuario>.github.io/rosetta-navegation-concept/
   base: '/rosetta-navegation-concept/',
-  // maplibre-gl ronda 1.1 MB y ya va en su propio chunk.
-  build: { chunkSizeWarningLimit: 1300 },
+  // maplibre-gl ronda 1.1 MB y va en el bundle principal.
+  build: { chunkSizeWarningLimit: 1600 },
   plugins: [
     react(),
     VitePWA({
@@ -30,7 +30,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,ico}'],
+        globPatterns: ['**/*.{js,mjs,css,html,svg,png,ico}'],
         // maplibre-gl pesa ~1 MB; subimos el límite para que entre en el precache.
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         runtimeCaching: [
