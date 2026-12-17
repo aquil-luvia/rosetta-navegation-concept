@@ -395,6 +395,12 @@ body,
   box-shadow: var(--fx-pressed);
 }
 
+/* Buscando ubicación: la tecla queda hundida mientras llega la lectura. */
+.key-icon.busy {
+  color: var(--subtle);
+  box-shadow: var(--fx-pressed);
+}
+
 /* ---------- Campos (hundidos) ---------- */
 .field {
   display: flex;

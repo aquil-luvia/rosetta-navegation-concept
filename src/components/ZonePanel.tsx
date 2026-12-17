@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useMap } from 'react-map-gl/maplibre'
 import { ringBounds, useZones } from '../store/zoneStore'
 import { ErrorNote } from './ErrorNote'
-import { MAP_ID } from './MapView'
+import { MAP_ID } from './mapId'
 import { WithHint } from './WithHint'
 
 export function ZonePanel() {

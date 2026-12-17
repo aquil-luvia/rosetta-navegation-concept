@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { APP_VERSION, APP_VERSION_NOTES } from '../version'
-import { Wordmark } from './Topbar'
+import { Wordmark } from './Wordmark'
 
 export function InfoButton() {
   const [open, setOpen] = useState(false)
@@ -51,7 +51,7 @@ export function InfoButton() {
                 <dt>En el mapa</dt>
                 <dd>
                   Flecha roja: tú. A y B: inicio y final. Puntos claros: tu rastro. Píldoras grises
-                  numeradas: tus correcciones. Anillo gris: ubicación del teléfono sin procesar.
+                  numeradas: tus correcciones. Anillo gris: ubicación del teléfono.
                   Contornos: zonas guardadas (en rojo, la zona en la que estás). Pin oscuro: foto.
                 </dd>
               </dl>

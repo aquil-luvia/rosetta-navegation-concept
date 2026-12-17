@@ -1,12 +1,13 @@
 import type { StyleSpecification } from 'maplibre-gl'
 import { useEffect, useMemo, useRef } from 'react'
-import { Layer, Map, Marker, Source, useMap } from 'react-map-gl/maplibre'
+import { Layer, Map, Marker, Source, useMap, type MapRef } from 'react-map-gl/maplibre'
+import { getCurrentFix, loadLastView, LOCATE_MAX_DURATION_MS, LOCATE_ZOOM, saveLastView } from '../lib/location'
 import type { LngLat } from '../nav/fusion'
 import { useNav } from '../store/navStore'
 import { usePhotos } from '../store/photoStore'
 import { closedRing, useZones, zoneCenter, zonesAt } from '../store/zoneStore'
 
-export const MAP_ID = 'main'
+import { MAP_ID } from './mapId'
 
 const OSM_STYLE: StyleSpecification = {
   version: 8,
@@ -42,11 +43,14 @@ export function MapView() {
   const setFollow = useNav((s) => s.setFollow)
   const drawing = useZones((s) => s.mode === 'drawing')
   const addVertex = useZones((s) => s.addVertex)
+  const initialView = useMemo(() => loadLastView(), [])
+  /** Si el usuario mueve el mapa antes de que llegue la ubicación, no se le quita. */
+  const userMoved = useRef(false)
 
   return (
     <Map
       id={MAP_ID}
-      initialViewState={{ longitude: 0, latitude: 20, zoom: 2 }}
+      initialViewState={initialView}
       mapStyle={OSM_STYLE}
       maxZoom={20}
       style={{ position: 'absolute', inset: 0 }}
@@ -55,10 +59,15 @@ export function MapView() {
         if (drawing) addVertex([e.lngLat.lng, e.lngLat.lat])
       }}
       onDragStart={() => {
+        userMoved.current = true
         if (phase === 'navigating' && !correcting) setFollow(false)
       }}
+      onMoveEnd={(e) => {
+        const c = e.target.getCenter()
+        saveLastView({ longitude: c.lng, latitude: c.lat, zoom: e.target.getZoom() })
+      }}
     >
-      <CameraController />
+      <CameraController userMoved={userMoved} />
       {/* Las capas siempre están montadas (con datos vacíos si no hay nada) para
           que el orden de dibujo sea estable: zonas abajo, recorrido encima. */}
       <ZonesLayer />
@@ -74,7 +83,7 @@ export function MapView() {
 }
 
 /** Mueve la cámara según la fase: GPS al fijar A, seguimiento al navegar, encuadre al terminar. */
-function CameraController() {
+function CameraController({ userMoved }: { userMoved: React.RefObject<boolean> }) {
   const { current: map } = useMap()
   const phase = useNav((s) => s.phase)
   const gps = useNav((s) => s.gps)
@@ -82,9 +91,36 @@ function CameraController() {
   const heading = useNav((s) => s.heading)
   const follow = useNav((s) => s.follow)
   const headingUp = useNav((s) => s.headingUp)
-  const trail = useNav((s) => s.trail)
   const correcting = useNav((s) => s.correcting)
   const centeredOnGps = useRef(false)
+
+  // Al abrir la app: centrar en tu ubicación. Si no hay ubicación, encuadrar el
+  // último recorrido guardado (si lo hay).
+  useEffect(() => {
+    if (!map) return
+    let cancelled = false
+    getCurrentFix()
+      .then((fix) => {
+        if (cancelled) return
+        useNav.getState().registerGps(fix)
+        const { phase } = useNav.getState()
+        if ((phase === 'idle' || phase === 'finished') && !userMoved.current) {
+          map.flyTo({
+            center: fix.position,
+            zoom: Math.max(map.getZoom(), LOCATE_ZOOM),
+            maxDuration: LOCATE_MAX_DURATION_MS,
+          })
+        }
+      })
+      .catch(() => {
+        if (cancelled || userMoved.current) return
+        const { phase, trail } = useNav.getState()
+        if (phase === 'finished' && trail.length > 0) fitTrail(map, trail)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [map, userMoved])
 
   // Al elegir el punto A, centrar una vez en el GPS si hay señal.
   useEffect(() => {
@@ -112,19 +148,15 @@ function CameraController() {
     if (estimate) map.easeTo({ center: estimate.position, zoom: Math.max(map.getZoom(), 18), duration: 400 })
   }, [map, correcting])
 
-  // Encuadrar el recorrido completo al terminar.
+  // Encuadrar el recorrido completo justo al terminarlo (no al abrir la app:
+  // ahí manda tu ubicación).
+  const previousPhase = useRef(phase)
   useEffect(() => {
-    if (!map || phase !== 'finished' || trail.length === 0) return
-    const lngs = trail.map((p) => p[0])
-    const lats = trail.map((p) => p[1])
-    map.fitBounds(
-      [
-        [Math.min(...lngs), Math.min(...lats)],
-        [Math.max(...lngs), Math.max(...lats)],
-      ],
-      { padding: 80, maxZoom: 19, bearing: 0, duration: 800 },
-    )
-  }, [map, phase, trail])
+    const was = previousPhase.current
+    previousPhase.current = phase
+    if (!map || phase !== 'finished' || was !== 'navigating') return
+    fitTrail(map, useNav.getState().trail)
+  }, [map, phase])
 
   return null
 }
@@ -347,10 +379,10 @@ function PointMarkers() {
 }
 
 /** Posición GPS cruda, solo como referencia visual para comparar con los sensores. */
+/** Ubicación del teléfono: "estás aquí" antes de navegar y referencia durante el recorrido. */
 function GpsMarker() {
-  const phase = useNav((s) => s.phase)
   const gps = useNav((s) => s.gps)
-  if (!gps || (phase !== 'navigating' && phase !== 'placing-a')) return null
+  if (!gps) return null
   return (
     <Marker longitude={gps.position[0]} latitude={gps.position[1]} anchor="center">
       <div className="gps-dot" title={`GPS ±${Math.round(gps.accuracy)} m`} />
@@ -374,5 +406,18 @@ function PositionMarker() {
     >
       <div className={`${heading == null ? 'me me-no-heading' : 'me'} ${correcting ? 'me-faded' : ''}`} />
     </Marker>
+  )
+}
+
+function fitTrail(map: MapRef, trail: LngLat[]) {
+  if (trail.length === 0) return
+  const lngs = trail.map((p) => p[0])
+  const lats = trail.map((p) => p[1])
+  map.fitBounds(
+    [
+      [Math.min(...lngs), Math.min(...lats)],
+      [Math.max(...lngs), Math.max(...lats)],
+    ],
+    { padding: 80, maxZoom: 19, bearing: 0, duration: 800 },
   )
 }

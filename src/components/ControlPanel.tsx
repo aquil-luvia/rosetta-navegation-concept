@@ -5,7 +5,7 @@ import { useNav } from '../store/navStore'
 import { useZones } from '../store/zoneStore'
 import { usePhotos } from '../store/photoStore'
 import { ErrorNote } from './ErrorNote'
-import { MAP_ID } from './MapView'
+import { MAP_ID } from './mapId'
 import { PhotoButton } from './PhotoButton'
 import { WithHint } from './WithHint'
 import { ZonePanel } from './ZonePanel'
@@ -274,12 +274,17 @@ const EYEBROW: Record<string, string> = {
  */
 function usePanelHeight(map: MapRef | undefined) {
   const ref = useRef<HTMLDivElement>(null)
+  const applied = useRef({ top: -1, bottom: -1 })
   useEffect(() => {
     const el = ref.current
     if (!el) return
     const update = () => {
       const panel = el.offsetHeight
       const topbar = document.querySelector<HTMLElement>('.topbar')?.offsetHeight ?? 46
+      // setPadding detiene cualquier animación de cámara en curso: solo se
+      // aplica cuando las medidas cambian de verdad, no en cada render.
+      if (applied.current.top === topbar && applied.current.bottom === panel) return
+      applied.current = { top: topbar, bottom: panel }
       const root = document.documentElement.style
       root.setProperty('--panel-h', `${panel}px`)
       root.setProperty('--topbar-px', `${topbar}px`)
