@@ -3,6 +3,10 @@
 PWA de navegación sobre OpenStreetMap usando los sensores del teléfono.
 La web se puede abrir desde PC o móvil, pero la navegación solo se activa en móvil.
 
+## Tema
+
+Sigue el sistema de diseño **Rosetta** (`../rosetta-design`: `DESIGN.md` y `rosetta-palette.json`). Los tokens están como variables CSS al principio de `src/index.css`; los colores de las capas del mapa, en `src/components/MapView.tsx`. Fuentes Inter y JetBrains Mono servidas desde la app (`@fontsource`), para que funcionen sin conexión.
+
 ## Flujo
 
 1. **Iniciar navegación**: pide permisos (en iOS es obligatorio un tap) y arranca los sensores.

@@ -14,12 +14,12 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg', 'apple-touch-icon-180x180.png'],
       manifest: {
-        name: 'Navegación Concept',
-        short_name: 'Navegación',
-        description: 'Concepto de navegación con sensores del teléfono sobre OpenStreetMap',
+        name: 'Rosetta · Navegación',
+        short_name: 'Rosetta',
+        description: 'Navegación en campo con los sensores del teléfono. Rosetta, de Luvia Farms.',
         lang: 'es',
-        theme_color: '#0f172a',
-        background_color: '#0f172a',
+        theme_color: '#000000',
+        background_color: '#000000',
         display: 'standalone',
         orientation: 'portrait',
         icons: [
@@ -30,7 +30,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,mjs,css,html,svg,png,ico}'],
+        globPatterns: ['**/*.{js,mjs,css,html,svg,png,ico,woff2}'],
         // maplibre-gl pesa ~1 MB; subimos el límite para que entre en el precache.
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         runtimeCaching: [

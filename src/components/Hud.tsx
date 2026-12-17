@@ -1,7 +1,7 @@
 import distance from '@turf/distance'
+import { MAX_GPS_ACCURACY_M } from '../nav/fusion'
 import { useNav } from '../store/navStore'
 import { usePhotos } from '../store/photoStore'
-import { MAX_GPS_ACCURACY_M } from '../nav/fusion'
 
 const CARDINALS = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO']
 
@@ -26,28 +26,23 @@ export function Hud() {
 
   if (sensorStatus !== 'active' && phase !== 'navigating') return null
 
-  const fromA =
-    pointA && estimate ? distance(pointA, estimate.position, { units: 'meters' }) : null
-  const gpsUsable = gps != null && gps.accuracy <= MAX_GPS_ACCURACY_M
+  const fromA = pointA && estimate ? distance(pointA, estimate.position, { units: 'meters' }) : null
+  const signalOk = !gpsError && gps != null && gps.accuracy <= MAX_GPS_ACCURACY_M
 
   return (
     <div className="hud">
       <Stat label="Rumbo" value={heading == null ? '—' : `${Math.round(heading)}° ${cardinal(heading)}`} />
       <Stat
-        label="GPS"
+        label="Señal"
         value={gpsError ? 'sin señal' : gps ? `±${Math.round(gps.accuracy)} m` : 'buscando…'}
-        tone={gpsError || !gpsUsable ? 'warn' : 'ok'}
+        tone={signalOk ? 'ok' : 'warn'}
       />
       {phase === 'navigating' && (
         <>
           <Stat label="Pasos" value={`${steps} · ${(steps * stepLength).toFixed(0)} m`} />
           <Stat label="Desde A" value={fromA == null ? '—' : `${fromA.toFixed(1)} m`} />
-          <Stat label="Incert." value={estimate ? `±${estimate.uncertainty.toFixed(1)} m` : '—'} />
-          <Stat
-            label="Correc. GPS"
-            value={gpsCorrection ? String(gpsCorrections) : 'apagada'}
-            tone={gpsCorrection && gpsCorrections > 0 ? 'warn' : undefined}
-          />
+          <Stat label="Margen" value={estimate ? `±${estimate.uncertainty.toFixed(1)} m` : '—'} />
+          <Stat label="Ajustes" value={gpsCorrection ? String(gpsCorrections) : 'apagado'} />
           <Stat label="Puntos" value={String(manualFixes.length)} />
           <Stat label="Fotos" value={String(photoCount)} />
         </>
@@ -60,7 +55,10 @@ function Stat({ label, value, tone }: { label: string; value: string; tone?: 'ok
   return (
     <div className={`stat ${tone ?? ''}`}>
       <span className="stat-label">{label}</span>
-      <span className="stat-value">{value}</span>
+      <span className="stat-value">
+        {tone === 'warn' && <span className="icon-warn" aria-label="Aviso" />}
+        {value}
+      </span>
     </div>
   )
 }

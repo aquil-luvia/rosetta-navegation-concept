@@ -23,7 +23,8 @@ export function ZoneBanner() {
   if (current.length === 0) return null
   return (
     <div className="zone-banner" role="status">
-      Estás pasando por la zona <strong>{current.map((z) => z.name).join(', ')}</strong>
+      <p className="eyebrow">Estás pasando por la zona</p>
+      <p className="zone-banner-name">{current.map((z) => z.name).join(', ')}</p>
     </div>
   )
 }

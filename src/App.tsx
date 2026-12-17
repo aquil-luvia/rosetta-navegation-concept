@@ -2,7 +2,7 @@ import { useEffect, useMemo } from 'react'
 import { MapProvider } from 'react-map-gl/maplibre'
 import { ControlPanel } from './components/ControlPanel'
 import { Hud } from './components/Hud'
-import { InfoButton } from './components/InfoButton'
+import { Topbar } from './components/Topbar'
 import { ZoneBanner } from './components/ZoneBanner'
 import { MapView } from './components/MapView'
 import { canNavigate, detectCapabilities } from './lib/capabilities'
@@ -45,9 +45,9 @@ function App() {
         {(phase === 'placing-a' || correcting) && (
           <div className={correcting ? 'crosshair crosshair-fix' : 'crosshair'} aria-hidden />
         )}
+        <Topbar />
         <Hud />
         <ZoneBanner />
-        <InfoButton />
         <ControlPanel navigationAvailable={navigationAvailable} />
         <PhotoViewer />
       </div>

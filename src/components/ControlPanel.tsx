@@ -1,8 +1,10 @@
-import { useMap } from 'react-map-gl/maplibre'
+import { useEffect, useRef } from 'react'
+import { useMap, type MapRef } from 'react-map-gl/maplibre'
 import { disableSensors, enableSensors } from '../nav/controller'
 import { useNav } from '../store/navStore'
 import { useZones } from '../store/zoneStore'
 import { usePhotos } from '../store/photoStore'
+import { ErrorNote } from './ErrorNote'
 import { MAP_ID } from './MapView'
 import { PhotoButton } from './PhotoButton'
 import { WithHint } from './WithHint'
@@ -16,6 +18,7 @@ export function ControlPanel({ navigationAvailable }: { navigationAvailable: boo
   const zoneCount = useZones((s) => s.zones.length)
   const openZones = useZones((s) => s.openList)
   const photoError = usePhotos((s) => s.error)
+  const panelRef = usePanelHeight(map)
 
   const mapCenter = (): [number, number] | null => {
     if (!map) return null
@@ -51,7 +54,8 @@ export function ControlPanel({ navigationAvailable }: { navigationAvailable: boo
   // El panel de zonas ocupa todo el panel mientras está abierto.
   if (zoneMode !== 'closed') {
     return (
-      <div className="panel">
+      <div className="panel" ref={panelRef}>
+        <p className="eyebrow">Zonas</p>
         <ZonePanel />
       </div>
     )
@@ -65,9 +69,10 @@ export function ControlPanel({ navigationAvailable }: { navigationAvailable: boo
   )
 
   return (
-    <div className="panel">
-      {nav.error && <p className="panel-error">{nav.error}</p>}
-      {photoError && <p className="panel-error">{photoError}</p>}
+    <div className="panel" ref={panelRef}>
+      <p className="eyebrow">{EYEBROW[nav.correcting ? 'correcting' : nav.phase]}</p>
+      {nav.error && <ErrorNote>{nav.error}</ErrorNote>}
+      {photoError && <ErrorNote>{photoError}</ErrorNote>}
 
       {!navigationAvailable && (
         <>
@@ -190,26 +195,22 @@ export function ControlPanel({ navigationAvailable }: { navigationAvailable: boo
           <WithHint
             hint={
               <>
-                Cuando pases por un punto que conozcas, márcalo para quitar el error acumulado. Tu
-                posición vuelve a ese punto y el tramo recorrido desde la referencia anterior se
-                endereza. Queda marcado en el mapa con un punto naranja numerado.
+                <strong>Corregir</strong>: cuando pases por un punto que conozcas, márcalo para quitar
+                el error acumulado. Tu posición vuelve a ese punto y el tramo recorrido desde la
+                referencia anterior se endereza. Queda en el mapa como una píldora gris numerada.
+                <br />
+                <strong>Foto</strong>: abre la cámara del teléfono. La foto se guarda en tu posición,
+                con la hora, hacia dónde mirabas y la zona en la que estás. Tómala parado: con la
+                cámara abierta la app no cuenta pasos. Toca el pin de cámara en el mapa para verla.
               </>
             }
           >
-            <button className="btn fix" onClick={nav.startCorrecting}>
-              Corregir posición
-            </button>
-          </WithHint>
-          <WithHint
-            hint={
-              <>
-                Abre la cámara del teléfono. La foto se guarda en tu posición estimada, con la hora,
-                hacia dónde mirabas y la zona en la que estás. Tómala parado: mientras la cámara
-                está abierta, la app no cuenta pasos. Toca el icono de cámara en el mapa para verla.
-              </>
-            }
-          >
-            <PhotoButton />
+            <div className="row">
+              <button className="btn" onClick={nav.startCorrecting}>
+                Corregir
+              </button>
+              <PhotoButton />
+            </div>
           </WithHint>
           <div className="row">
             <button className="btn" onClick={cancel}>
@@ -241,19 +242,53 @@ function GpsToggle() {
     <WithHint
       hint={
         <>
-          Encendida: el GPS solo interviene si los sensores se desvían mucho (más de su margen de
-          error), y corrige con suavidad. Apagada: la posición sale solo de los pasos y la brújula.
-          El punto gris del mapa es el GPS sin procesar, como referencia.
+          Encendido: la ubicación del teléfono solo te reubica si tus pasos se desvían mucho (más
+          que su margen de error), y lo hace con suavidad. Apagado: tu posición sale solo de tus
+          pasos y la brújula. El anillo gris del mapa es la ubicación del teléfono, como referencia.
         </>
       }
     >
       <label className="switch">
         <input type="checkbox" checked={gpsCorrection} onChange={(e) => setGpsCorrection(e.target.checked)} />
         <span>
-          Corrección GPS
-          <small>{gpsCorrection ? 'solo si los sensores se desvían mucho' : 'navegación solo con sensores'}</small>
+          Ajuste automático
+          <small>{gpsCorrection ? 'te reubica solo si te desvías mucho' : 'solo con tus pasos y la brújula'}</small>
         </span>
       </label>
     </WithHint>
   )
+}
+
+const EYEBROW: Record<string, string> = {
+  idle: 'Navegación',
+  'placing-a': 'Punto de partida',
+  navigating: 'En recorrido',
+  correcting: 'Corregir posición',
+  finished: 'Recorrido terminado',
+}
+
+/**
+ * Publica el alto del panel en --panel-h (para colocar avisos y la atribución
+ * encima) y ajusta el padding del mapa: así el "centro" del mapa, donde se
+ * sigue tu posición y donde está la mira, es el centro de la parte visible.
+ */
+function usePanelHeight(map: MapRef | undefined) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const update = () => {
+      const panel = el.offsetHeight
+      const topbar = document.querySelector<HTMLElement>('.topbar')?.offsetHeight ?? 46
+      const root = document.documentElement.style
+      root.setProperty('--panel-h', `${panel}px`)
+      root.setProperty('--topbar-px', `${topbar}px`)
+      map?.getMap().setPadding({ top: topbar, bottom: panel, left: 0, right: 0 })
+    }
+    update()
+    const observer = new ResizeObserver(update)
+    observer.observe(el)
+    return () => observer.disconnect()
+  })
+  return ref
 }

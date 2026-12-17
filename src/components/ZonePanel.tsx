@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useMap } from 'react-map-gl/maplibre'
 import { ringBounds, useZones } from '../store/zoneStore'
+import { ErrorNote } from './ErrorNote'
 import { MAP_ID } from './MapView'
 import { WithHint } from './WithHint'
 
@@ -80,7 +81,7 @@ export function ZonePanel() {
         <h3 className="panel-title">Zonas guardadas ({z.zones.length})</h3>
       </WithHint>
 
-      {z.error && <p className="panel-error">{z.error}</p>}
+      {z.error && <ErrorNote>{z.error}</ErrorNote>}
 
       {z.zones.length === 0 ? (
         <p className="panel-note">Aún no hay zonas.</p>

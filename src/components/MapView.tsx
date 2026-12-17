@@ -4,7 +4,7 @@ import { Layer, Map, Marker, Source, useMap } from 'react-map-gl/maplibre'
 import type { LngLat } from '../nav/fusion'
 import { useNav } from '../store/navStore'
 import { usePhotos } from '../store/photoStore'
-import { closedRing, useZones, zoneCenter } from '../store/zoneStore'
+import { closedRing, useZones, zoneCenter, zonesAt } from '../store/zoneStore'
 
 export const MAP_ID = 'main'
 
@@ -19,7 +19,21 @@ const OSM_STYLE: StyleSpecification = {
       attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
     },
   },
-  layers: [{ id: 'osm', type: 'raster', source: 'osm' }],
+  layers: [
+    {
+      id: 'osm',
+      type: 'raster',
+      source: 'osm',
+      // Tema oscuro de Rosetta: el mapa OSM en escala de grises e invertido
+      // (brillo mínimo > máximo invierte la luminosidad).
+      paint: {
+        'raster-saturation': -1,
+        'raster-brightness-min': 0.92,
+        'raster-brightness-max': 0.08,
+        'raster-contrast': 0.1,
+      },
+    },
+  ],
 }
 
 export function MapView() {
@@ -116,7 +130,11 @@ function CameraController() {
 }
 
 const EMPTY = { type: 'FeatureCollection' as const, features: [] }
-const ZONE_COLOR = '#8b5cf6'
+// Colores del mapa según Rosetta: neutros para lo observado, rojo solo para
+// marcadores, selección y lo que se está dibujando.
+const TRAIL_COLOR = '#fafafa'
+const ZONE_COLOR = '#a3a3a3'
+const SELECT_COLOR = '#ef5a5e'
 /** Distancia mínima entre los puntos del rastro (si no, a 0.7 m por paso se ve como una línea). */
 const BREADCRUMB_SPACING_M = 2
 
@@ -163,7 +181,7 @@ function Trail() {
           id="trail-line"
           type="line"
           layout={{ 'line-join': 'round', 'line-cap': 'round' }}
-          paint={{ 'line-color': '#0284c7', 'line-width': 3, 'line-opacity': 0.6 }}
+          paint={{ 'line-color': TRAIL_COLOR, 'line-width': 2, 'line-opacity': 0.35 }}
         />
       </Source>
       <Source id="trail-dots" type="geojson" data={dots}>
@@ -172,9 +190,9 @@ function Trail() {
           type="circle"
           paint={{
             'circle-radius': ['interpolate', ['linear'], ['zoom'], 14, 2, 19, 5],
-            'circle-color': '#0284c7',
-            'circle-stroke-color': '#ffffff',
-            'circle-stroke-width': 1.5,
+            'circle-color': '#d4d4d4',
+            'circle-stroke-color': '#000000',
+            'circle-stroke-width': 1,
           }}
         />
       </Source>
@@ -184,12 +202,19 @@ function Trail() {
 
 function ZonesLayer() {
   const zones = useZones((s) => s.zones)
+  const phase = useNav((s) => s.phase)
+  const position = useNav((s) => s.estimate?.position)
+  // La zona en la que estás se marca como seleccionada (contorno rojo).
+  const activeIds = useMemo(
+    () => (phase === 'navigating' && position ? zonesAt(position, zones).map((z) => z.id) : []),
+    [phase, position, zones],
+  )
   const data = useMemo(
     () => ({
       type: 'FeatureCollection' as const,
       features: zones.map((z) => ({
         type: 'Feature' as const,
-        properties: { name: z.name },
+        properties: { id: z.id, name: z.name },
         geometry: { type: 'Polygon' as const, coordinates: [closedRing(z.ring)] },
       })),
     }),
@@ -197,8 +222,14 @@ function ZonesLayer() {
   )
   return (
     <Source id="zones" type="geojson" data={data}>
-      <Layer id="zones-fill" type="fill" paint={{ 'fill-color': ZONE_COLOR, 'fill-opacity': 0.18 }} />
-      <Layer id="zones-line" type="line" paint={{ 'line-color': ZONE_COLOR, 'line-width': 2 }} />
+      <Layer id="zones-fill" type="fill" paint={{ 'fill-color': '#fafafa', 'fill-opacity': 0.05 }} />
+      <Layer id="zones-line" type="line" paint={{ 'line-color': ZONE_COLOR, 'line-width': 1.5, 'line-opacity': 0.7 }} />
+      <Layer
+        id="zones-active"
+        type="line"
+        filter={['in', ['get', 'id'], ['literal', activeIds]]}
+        paint={{ 'line-color': SELECT_COLOR, 'line-width': 2.5 }}
+      />
     </Source>
   )
 }
@@ -233,19 +264,19 @@ function DraftZoneLayer() {
         id="draft-fill"
         type="fill"
         filter={['==', ['geometry-type'], 'Polygon']}
-        paint={{ 'fill-color': ZONE_COLOR, 'fill-opacity': 0.25 }}
+        paint={{ 'fill-color': SELECT_COLOR, 'fill-opacity': 0.08 }}
       />
       <Layer
         id="draft-line"
         type="line"
         filter={['==', ['geometry-type'], 'LineString']}
-        paint={{ 'line-color': ZONE_COLOR, 'line-width': 2, 'line-dasharray': [2, 1] }}
+        paint={{ 'line-color': SELECT_COLOR, 'line-width': 2 }}
       />
       <Layer
         id="draft-points"
         type="circle"
         filter={['==', ['geometry-type'], 'Point']}
-        paint={{ 'circle-radius': 6, 'circle-color': ZONE_COLOR, 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 }}
+        paint={{ 'circle-radius': 6, 'circle-color': '#c81d23', 'circle-stroke-color': '#fafafa', 'circle-stroke-width': 2 }}
       />
     </Source>
   )

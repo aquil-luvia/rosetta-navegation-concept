@@ -1,21 +1,79 @@
+/*
+ * Tema Rosetta (rosetta-design/DESIGN.md + rosetta-palette.json).
+ * - El rojo es acción y selección. Nada más.
+ * - Lo que se presiona sobresale; lo que se llena u observa se hunde.
+ * - Lo permanente se ancla (topbar, panel inferior); lo temporal flota (HUD, avisos).
+ * - El error es ámbar y siempre lleva icono.
+ */
 :root {
-  --bg: #0f172a;
-  --panel: rgba(15, 23, 42, 0.92);
-  --text: #f1f5f9;
-  --muted: #94a3b8;
-  --accent: #0284c7;
-  --accent-text: #ffffff;
-  --ok: #4ade80;
-  --warn: #fbbf24;
-  --danger: #f87171;
-  --a: #16a34a;
-  --b: #dc2626;
-  --fix: #f59e0b;
-  --photo: #ec4899;
+  /* Fondo y superficies */
+  --bg: #000000;
+  --surface-panel: #0a0a0a;
+  --surface-raised: #141414;
+  --surface-control: #262626;
+  --border-subtle: #161616;
+  --border: #1f1f1f;
+  --border-strong: #262626;
+  --border-hover: #333333;
 
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  /* Texto */
+  --text: #fafafa;
+  --text-secondary: #d4d4d4;
+  --muted: #a3a3a3;
+  --subtle: #737373;
+
+  /* Primario (acción / selección) */
+  --primary-700: #861217;
+  --primary-600: #a3161b;
+  --primary-500: #b81a20;
+  --primary-400: #c81d23;
+  --primary-300: #ef5a5e; /* único rojo válido como texto sobre negro */
+
+  /* Estados */
+  --current: #4ade80;
+  --current-fg: #86efac;
+  --current-bg: rgba(74, 222, 128, 0.13);
+  --neutral-fg: #a3a3a3;
+  --neutral-bg: rgba(255, 255, 255, 0.06);
+  --error: #f5b83d;
+  --error-fg: #f5c46b;
+  --error-bg: rgba(245, 184, 61, 0.13);
+
+  /* Relieve */
+  --fx-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  --fx-raised: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 1px 0 #000;
+  --fx-key-primary: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 1px 0 #000, 0 2px 10px rgba(184, 26, 32, 0.3);
+  --fx-key-secondary: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 1px 0 #000;
+  --fx-pressed: inset 0 2px 4px rgba(0, 0, 0, 0.5), 0 1px 0 #000;
+  --fx-sunken: inset 0 1px 3px rgba(0, 0, 0, 0.8);
+  --fx-focus: 0 0 0 3px rgba(184, 26, 32, 0.28);
+  --fx-floating: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 8px 24px rgba(0, 0, 0, 0.8);
+
+  --grad-topbar: linear-gradient(#161616, #0a0a0a);
+  --grad-panel: linear-gradient(#141414, #0a0a0a);
+  --grad-key-primary: linear-gradient(#c81d23, #a3161b);
+  --grad-key-primary-hover: linear-gradient(#d82329, #b81a20);
+  --grad-key-pressed: linear-gradient(#861217, #73100f);
+  --grad-key-secondary: linear-gradient(#262626, #141414);
+  --grad-key-secondary-hover: linear-gradient(#2e2e2e, #1a1a1a);
+  --grad-floating: linear-gradient(#1c1c1c, #0e0e0e);
+  --grad-nav-active: linear-gradient(#222222, #161616);
+
+  /* Tipografía */
+  --font-sans: Inter, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Geist Mono', ui-monospace, monospace;
+
+  --topbar-h: 46px;
+  /* Alto del panel inferior; lo actualiza ControlPanel con un ResizeObserver. */
+  --panel-h: 200px;
+
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.6;
+  font-weight: 400;
   color: var(--text);
   background: var(--bg);
+  color-scheme: dark;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -39,12 +97,82 @@ body,
   inset: 0;
 }
 
-/* ---------- HUD ---------- */
+.mono {
+  font-family: var(--font-mono);
+}
+
+/* Etiqueta superior: mono, mayúsculas, 11 px, rojo de texto. */
+.eyebrow {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.6;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--primary-300);
+}
+
+/* Icono de error/aviso (ámbar): siempre acompaña al color. */
+.icon-warn {
+  display: inline-block;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2 1 21h22L12 2Zm-1 7h2v6h-2V9Zm0 8h2v2h-2v-2Z'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2 1 21h22L12 2Zm-1 7h2v6h-2V9Zm0 8h2v2h-2v-2Z'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+
+/* ---------- Topbar (anclada) ---------- */
+.topbar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 5;
+  height: calc(var(--topbar-h) + env(safe-area-inset-top));
+  padding: env(safe-area-inset-top) 10px 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--grad-topbar);
+  border-bottom: 1px solid var(--border);
+  box-shadow: var(--fx-highlight);
+}
+
+.wordmark {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.wordmark .tta {
+  color: var(--primary-300);
+}
+
+.wordmark-module {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--subtle);
+}
+
+.topbar-spacer {
+  flex: 1;
+}
+
+/* ---------- HUD (flota bajo la topbar) ---------- */
 .hud {
   position: absolute;
-  top: calc(env(safe-area-inset-top) + 10px);
-  left: 10px;
-  right: 58px; /* deja sitio al botón de info */
+  top: calc(var(--topbar-h) + env(safe-area-inset-top) + 8px);
+  left: 8px;
+  right: 8px;
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
@@ -52,62 +180,99 @@ body,
 }
 
 .stat {
-  background: var(--panel);
-  border-radius: 10px;
-  padding: 6px 10px;
   display: flex;
   flex-direction: column;
-  min-width: 72px;
+  min-width: 68px;
+  padding: 5px 10px;
+  border-radius: 10px;
+  background: var(--grad-floating);
+  border: 1px solid #2a2a2a;
+  box-shadow: var(--fx-floating);
 }
 
 .stat-label {
-  font-size: 11px;
-  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  color: var(--subtle);
 }
 
 .stat-value {
-  font-size: 15px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
 }
 
 .stat.ok .stat-value {
-  color: var(--ok);
+  color: var(--current-fg);
 }
 
 .stat.warn .stat-value {
-  color: var(--warn);
+  color: var(--error-fg);
 }
 
-/* ---------- Panel inferior ---------- */
+/* ---------- Panel inferior (anclado) ---------- */
 .panel {
   position: absolute;
-  left: 10px;
-  right: 10px;
-  bottom: calc(env(safe-area-inset-bottom) + 34px);
-  max-width: 480px;
-  margin: 0 auto;
-  background: var(--panel);
-  border-radius: 16px;
-  padding: 12px;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 5;
+  padding: 12px 12px calc(env(safe-area-inset-bottom) + 12px);
   display: flex;
   flex-direction: column;
   gap: 10px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  background: var(--grad-panel);
+  border-top: 1px solid var(--border);
+  border-radius: 12px 12px 0 0;
+  box-shadow: var(--fx-highlight);
 }
 
-.panel-note,
-.panel-error {
+/* En pantallas anchas el panel no ocupa todo el ancho. */
+@media (min-width: 640px) {
+  .panel {
+    left: 50%;
+    width: 480px;
+    transform: translateX(-50%);
+    border: 1px solid var(--border);
+    border-bottom: 0;
+  }
+}
+
+.panel-note {
   margin: 0;
-  font-size: 14px;
-  line-height: 1.4;
+  font-size: 13px;
+  line-height: 1.6;
   color: var(--muted);
 }
 
 .panel-error {
-  color: var(--danger);
+  margin: 0;
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--error-bg);
+  color: var(--error-fg);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.panel-error .icon-warn {
+  margin-top: 2px;
+}
+
+.panel-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
 }
 
 .row {
@@ -119,148 +284,194 @@ body,
   flex: 1;
 }
 
+/* ---------- Botones (teclas con relieve) ---------- */
 .btn {
-  min-height: 48px;
-  border-radius: 12px;
-  border: 1px solid rgba(148, 163, 184, 0.35);
-  background: transparent;
-  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--grad-key-secondary);
+  box-shadow: var(--fx-key-secondary);
+  color: #e5e5e5;
   font: inherit;
-  font-weight: 600;
-  font-size: 16px;
+  font-size: 14px;
+  font-weight: 400;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.btn:hover {
+  background: var(--grad-key-secondary-hover);
+}
+
+.btn:active {
+  background: linear-gradient(#0e0e0e, #141414);
+  box-shadow: var(--fx-pressed);
 }
 
 .btn.primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-text);
+  background: var(--grad-key-primary);
+  box-shadow: var(--fx-key-primary);
+  color: #ffffff;
+  font-weight: 500;
 }
 
+.btn.primary:hover {
+  background: var(--grad-key-primary-hover);
+}
+
+.btn.primary:active {
+  background: var(--grad-key-pressed);
+  box-shadow: var(--fx-pressed);
+}
+
+/* Interruptor activo = seleccionado: contorno rojo, como .chip.on de Rosetta. */
 .btn.toggle.on {
-  background: rgba(2, 132, 199, 0.25);
-  border-color: var(--accent);
+  background: var(--grad-nav-active);
+  color: var(--text);
+  box-shadow:
+    var(--fx-key-secondary),
+    inset 0 0 0 1px var(--primary-400);
 }
 
-.btn:disabled {
-  opacity: 0.6;
+.btn.small {
+  min-height: 34px;
+  padding: 0 10px;
+  font-size: 12px;
+  border-radius: 6px;
 }
 
+/* Acción destructiva: tecla secundaria con texto rojo (el rojo es acción). */
+.btn.danger {
+  color: var(--primary-300);
+}
+
+.btn:disabled,
+.btn.primary:disabled {
+  background: #0e0e0e;
+  color: #525252;
+  box-shadow: var(--fx-sunken);
+  outline: 1px solid #1a1a1a;
+  outline-offset: -1px;
+  cursor: not-allowed;
+}
+
+.btn:focus-visible,
+.hint-btn:focus-visible,
+.key-icon:focus-visible,
+.photo-pin:focus-visible {
+  outline: 0;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 0 0 1px #000,
+    0 0 0 4px rgba(239, 90, 94, 0.45);
+}
+
+.btn-icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+/* Tecla cuadrada con icono (topbar). */
+.key-icon {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: var(--grad-key-secondary);
+  box-shadow: var(--fx-key-secondary);
+  color: #e5e5e5;
+  cursor: pointer;
+}
+
+.key-icon:active {
+  box-shadow: var(--fx-pressed);
+}
+
+/* ---------- Campos (hundidos) ---------- */
 .field {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 14px;
   color: var(--muted);
+  font-size: 13px;
 }
 
 .field input {
-  width: 80px;
+  width: 84px;
   min-height: 40px;
+  padding: 0 10px;
   border-radius: 8px;
-  border: 1px solid rgba(148, 163, 184, 0.35);
-  background: rgba(255, 255, 255, 0.06);
-  color: var(--text);
-  font: inherit;
-  font-size: 16px; /* evita el zoom automático de iOS */
-  padding: 0 8px;
+  border: 1px solid var(--border-strong);
+  background: #000;
+  box-shadow: var(--fx-sunken);
+  color: #e5e5e5;
+  font-family: var(--font-mono);
+  font-size: 16px; /* evita el zoom automático de iOS al enfocar */
 }
 
-/* ---------- Mira para fijar el punto A ---------- */
-.crosshair {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 36px;
-  height: 36px;
-  transform: translate(-50%, -50%);
-  pointer-events: none;
+.field input::placeholder {
+  color: #525252;
 }
 
-.crosshair::before,
-.crosshair::after {
-  content: '';
-  position: absolute;
-  background: var(--a);
-  box-shadow: 0 0 0 1px #fff;
+.field input:focus {
+  outline: 0;
+  border-color: var(--primary-400);
+  box-shadow: var(--fx-sunken), var(--fx-focus);
 }
 
-.crosshair::before {
-  left: 50%;
-  top: 0;
-  bottom: 0;
-  width: 3px;
-  transform: translateX(-50%);
+.field-block {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
 }
 
-.crosshair::after {
-  top: 50%;
-  left: 0;
-  right: 0;
-  height: 3px;
-  transform: translateY(-50%);
+.field-block input {
+  width: 100%;
+  font-family: var(--font-sans);
 }
 
-/* ---------- Marcadores ---------- */
-.pin {
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  border: 3px solid #fff;
-  color: #fff;
-  font-weight: 700;
-  display: grid;
-  place-items: center;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
-}
-
-.pin-a {
-  background: var(--a);
-}
-
-.pin-b {
-  background: var(--b);
-}
-
-/* Posición actual: flecha que apunta al rumbo. */
-.me {
-  width: 0;
-  height: 0;
-  border-left: 12px solid transparent;
-  border-right: 12px solid transparent;
-  border-bottom: 30px solid var(--accent);
-  filter: drop-shadow(0 0 2px #fff) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.4));
-}
-
-.me-no-heading {
-  width: 20px;
-  height: 20px;
-  border: 3px solid #fff;
-  border-radius: 50%;
-  background: var(--accent);
-}
-
-/* Posición GPS cruda (referencia). */
-.gps-dot {
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: rgba(100, 116, 139, 0.85);
-  border: 2px solid #fff;
-}
-
-/* ---------- Interruptor ---------- */
+/* Casilla con el estilo .cb de Rosetta. */
 .switch {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 15px;
+  font-size: 14px;
+  cursor: pointer;
 }
 
 .switch input {
-  width: 22px;
-  height: 22px;
-  accent-color: var(--accent);
+  appearance: none;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  border-radius: 5px;
+  border: 1px solid var(--border-hover);
+  background: #000;
+  box-shadow: inset 0 1px 2px #000;
+  cursor: pointer;
+}
+
+.switch input:checked {
+  border-color: var(--primary-400);
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round' d='m5 12 5 5 9-10'/%3E%3C/svg%3E")
+      center / 14px no-repeat,
+    var(--grad-key-primary);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+.switch input:focus-visible {
+  outline: 0;
+  box-shadow: var(--fx-focus);
 }
 
 .switch span {
@@ -269,85 +480,9 @@ body,
 }
 
 .switch small {
-  color: var(--muted);
+  color: var(--subtle);
   font-size: 12px;
-}
-
-/* ---------- Corrección manual ---------- */
-.pin-fix {
-  width: 24px;
-  height: 24px;
-  font-size: 12px;
-  border-width: 2px;
-  background: var(--fix);
-  /* Halo para distinguirlos de los puntos normales del rastro. */
-  box-shadow:
-    0 0 0 5px rgba(245, 158, 11, 0.35),
-    0 2px 6px rgba(0, 0, 0, 0.4);
-}
-
-.crosshair-fix::before,
-.crosshair-fix::after {
-  background: var(--fix);
-}
-
-.btn.fix {
-  border-color: var(--fix);
-  color: var(--fix);
-}
-
-.me-faded {
-  opacity: 0.45;
-}
-
-/* ---------- Info / versión ---------- */
-.info-btn {
-  position: absolute;
-  top: calc(env(safe-area-inset-top) + 10px);
-  right: 10px;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  border: 1px solid rgba(148, 163, 184, 0.35);
-  background: var(--panel);
-  color: var(--text);
-  font: italic 700 18px Georgia, serif;
-  cursor: pointer;
-}
-
-.info-backdrop {
-  position: absolute;
-  inset: 0;
-  z-index: 10;
-  background: rgba(0, 0, 0, 0.45);
-  display: grid;
-  place-items: center;
-  padding: 20px;
-}
-
-.info-card {
-  width: 100%;
-  max-width: 320px;
-  background: var(--bg);
-  border-radius: 16px;
-  padding: 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  text-align: center;
-}
-
-.info-card h2 {
-  margin: 0;
-  font-size: 18px;
-}
-
-.info-version {
-  margin: 0;
-  font-size: 28px;
-  font-weight: 700;
-  color: var(--accent);
-  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
 }
 
 /* ---------- Ayudas "?" ---------- */
@@ -374,66 +509,314 @@ body,
   flex: none;
   width: 28px;
   height: 28px;
-  border-radius: 50%;
-  border: 1px solid rgba(148, 163, 184, 0.45);
-  background: transparent;
-  color: var(--muted);
-  font: 700 14px system-ui, sans-serif;
+  border: 0;
+  border-radius: 6px;
+  background: var(--grad-key-secondary);
+  box-shadow: var(--fx-key-secondary);
+  color: var(--subtle);
+  font-family: var(--font-mono);
+  font-size: 12px;
   cursor: pointer;
 }
 
 .hint-btn.on {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-text);
+  background: var(--grad-nav-active);
+  color: var(--text);
+  box-shadow:
+    var(--fx-key-secondary),
+    inset 0 0 0 1px var(--primary-400);
 }
 
 .hint-text {
   margin: 0;
   padding: 8px 10px;
   border-radius: 8px;
-  background: rgba(2, 132, 199, 0.15);
-  font-size: 13px;
-  line-height: 1.45;
+  background: #000;
+  border: 1px solid var(--border);
+  box-shadow: var(--fx-sunken);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.hint-text strong {
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+/* ---------- Mira (foco) ---------- */
+.crosshair {
+  position: absolute;
+  left: 50%;
+  /* Centro de la parte visible del mapa (coincide con el padding del mapa). */
+  top: calc((var(--topbar-px, 46px) + 100% - var(--panel-h)) / 2);
+  width: 40px;
+  height: 40px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.crosshair::before,
+.crosshair::after {
+  content: '';
+  position: absolute;
+  background: var(--primary-300);
+  box-shadow: 0 0 0 1px #000;
+}
+
+.crosshair::before {
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  transform: translateX(-50%);
+}
+
+.crosshair::after {
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 2px;
+  transform: translateY(-50%);
+}
+
+/* La mira de corrección se distingue por forma: lleva un círculo. */
+.crosshair-fix {
+  border: 2px solid var(--primary-300);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 1px #000,
+    inset 0 0 0 1px #000;
+}
+
+/* ---------- Marcadores del mapa ---------- */
+.pin {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+}
+
+/* A: tecla roja sólida (marcador). */
+.pin-a {
+  background: var(--grad-key-primary);
+  color: #fff;
+  box-shadow: var(--fx-key-primary);
+}
+
+/* B: misma forma, contorno rojo sobre negro. */
+.pin-b {
+  background: #0a0a0a;
+  color: var(--primary-300);
+  box-shadow:
+    inset 0 0 0 2px var(--primary-300),
+    0 2px 6px rgba(0, 0, 0, 0.6);
+}
+
+/* Corrección: píldora gris de Rosetta con el número. */
+.pin-fix {
+  width: auto;
+  min-width: 26px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: #1c1c1c;
+  color: var(--neutral-fg);
+  font-size: 11px;
+  box-shadow:
+    inset 0 0 0 1px var(--border-hover),
+    0 2px 6px rgba(0, 0, 0, 0.6);
+}
+
+/* Posición actual: flecha roja que apunta al rumbo. */
+.me {
+  width: 0;
+  height: 0;
+  border-left: 11px solid transparent;
+  border-right: 11px solid transparent;
+  border-bottom: 28px solid var(--primary-400);
+  filter: drop-shadow(0 0 1px #fff) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.7));
+}
+
+.me-no-heading {
+  width: 18px;
+  height: 18px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--primary-400);
+}
+
+.me-faded {
+  opacity: 0.4;
+}
+
+/* Posición GPS sin procesar (referencia): anillo gris. */
+.gps-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--subtle);
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.zone-label {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgba(10, 10, 10, 0.85);
+  border: 1px solid var(--border-strong);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.photo-pin {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  background: var(--grad-floating);
+  box-shadow:
+    inset 0 0 0 1px var(--border-hover),
+    0 3px 8px rgba(0, 0, 0, 0.7);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.photo-pin svg {
+  transform: rotate(45deg);
+}
+
+/* ---------- Aviso de zona (flota sobre el panel, como toast) ---------- */
+.zone-banner {
+  position: absolute;
+  left: 50%;
+  /* Por encima de la atribución del mapa, que va justo sobre el panel. */
+  bottom: calc(var(--panel-h) + 36px);
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 20px);
+  padding: 10px 14px;
+  border-radius: 11px;
+  background: var(--grad-floating);
+  border: 1px solid #2a2a2a;
+  box-shadow: var(--fx-floating);
+  pointer-events: none;
+}
+
+.zone-banner-name {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+/* ---------- Diálogos (flotantes) ---------- */
+.info-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.info-card {
+  width: 100%;
+  max-width: 340px;
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border-radius: 12px;
+  background: var(--grad-floating);
+  border: 1px solid #2a2a2a;
+  box-shadow: var(--fx-floating);
+}
+
+.info-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.info-head img {
+  width: 44px;
+  height: 44px;
+}
+
+.info-head .wordmark {
+  font-size: 18px;
+}
+
+.info-version {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.info-version strong {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.glossary {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.glossary dt {
+  margin-top: 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.glossary dd {
+  margin: 2px 0 0;
+  color: var(--muted);
 }
 
 /* ---------- Zonas ---------- */
-.panel-title {
-  margin: 0;
-  font-size: 16px;
-}
-
-.btn.zones {
-  border-color: #8b5cf6;
-  color: #c4b5fd;
-}
-
-.btn.small {
-  min-height: 36px;
-  padding: 0 12px;
-  font-size: 14px;
-}
-
-.btn.danger {
-  border-color: var(--danger);
-  color: var(--danger);
-}
-
 .zone-list {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
   max-height: 30vh;
   overflow-y: auto;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: #000;
+  box-shadow: var(--fx-sunken);
 }
 
 .zone-list li {
   display: flex;
   align-items: center;
   gap: 6px;
+  padding: 6px 8px 6px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.zone-list li:last-child {
+  border-bottom: 0;
 }
 
 .zone-name {
@@ -442,104 +825,52 @@ body,
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.field-block {
-  flex-direction: column;
-  align-items: stretch;
-}
-
-.field-block input {
-  width: 100%;
-}
-
-.zone-label {
-  padding: 2px 8px;
-  border-radius: 6px;
-  background: rgba(139, 92, 246, 0.9);
-  color: #fff;
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.zone-banner {
-  position: absolute;
-  left: 50%;
-  top: calc(env(safe-area-inset-top) + 120px);
-  transform: translateX(-50%);
-  max-width: calc(100% - 20px);
-  padding: 10px 14px;
-  border-radius: 12px;
-  background: rgba(139, 92, 246, 0.95);
-  color: #fff;
-  font-size: 15px;
-  text-align: center;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
-  pointer-events: none;
-}
-
-/* ---------- Glosario (info) ---------- */
-.info-card {
-  max-height: calc(100dvh - 40px);
-  overflow-y: auto;
-}
-
-.glossary {
-  margin: 0;
-  text-align: left;
-  font-size: 13px;
-  line-height: 1.4;
-}
-
-.glossary dt {
-  font-weight: 700;
-  margin-top: 8px;
-}
-
-.glossary dd {
-  margin: 2px 0 0;
-  color: var(--muted);
+  color: var(--text-secondary);
 }
 
 /* ---------- Fotos ---------- */
-.btn.photo {
-  border-color: var(--photo);
-  color: #f9a8d4;
-}
-
-.photo-pin {
-  width: 30px;
-  height: 30px;
-  border-radius: 50% 50% 50% 0;
-  transform: rotate(-45deg);
-  border: 2px solid #fff;
-  background: var(--photo);
-  color: #fff;
-  display: grid;
-  place-items: center;
-  padding: 0;
-  cursor: pointer;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
-}
-
-.photo-pin svg {
-  transform: rotate(45deg);
-}
-
 .photo-card {
   max-width: 420px;
 }
 
 .photo-img {
   width: 100%;
+  min-height: 160px;
   max-height: 55dvh;
   object-fit: contain;
-  border-radius: 10px;
+  border-radius: 8px;
   background: #000;
-  min-height: 160px;
+  box-shadow: var(--fx-sunken);
 }
 
 .photo-meta dd {
   word-break: break-word;
+  font-family: var(--font-mono);
+}
+
+/* ---------- Controles de maplibre ---------- */
+.maplibregl-ctrl-bottom-right,
+.maplibregl-ctrl-bottom-left {
+  bottom: var(--panel-h);
+}
+
+.maplibregl-ctrl.maplibregl-ctrl-attrib {
+  background: rgba(10, 10, 10, 0.8);
+  color: var(--subtle);
+  font-size: 10px;
+}
+
+.maplibregl-ctrl-attrib a {
+  color: var(--muted);
+}
+
+.maplibregl-ctrl-attrib-button {
+  filter: invert(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
 }
