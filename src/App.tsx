@@ -3,6 +3,7 @@ import { MapProvider } from 'react-map-gl/maplibre'
 import { ControlPanel } from './components/ControlPanel'
 import { Hud } from './components/Hud'
 import { InfoButton } from './components/InfoButton'
+import { ZoneBanner } from './components/ZoneBanner'
 import { MapView } from './components/MapView'
 import { canNavigate, detectCapabilities } from './lib/capabilities'
 import { loadLastSession } from './lib/storage'
@@ -34,6 +35,7 @@ function App() {
           <div className={correcting ? 'crosshair crosshair-fix' : 'crosshair'} aria-hidden />
         )}
         <Hud />
+        <ZoneBanner />
         <InfoButton />
         <ControlPanel navigationAvailable={navigationAvailable} />
       </div>

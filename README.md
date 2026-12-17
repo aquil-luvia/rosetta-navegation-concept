@@ -9,7 +9,8 @@ La web se puede abrir desde PC o móvil, pero la navegación solo se activa en m
 2. **Fijar punto A**: colócate en un punto que conozcas con exactitud y deja la mira sobre él. Es la referencia de toda la navegación.
 3. **Caminar**: la posición se estima por *dead reckoning* (pasos del acelerómetro + rumbo de la brújula). Los sensores mandan: el GPS solo actúa como barrera de seguridad y corrige con suavidad cuando la estimación es claramente incompatible con él (más allá de la incertidumbre de los sensores + un radio GPS ampliado de al menos 15 m, como mucho cada 5 s). Se puede apagar para navegar solo con sensores. El punto gris del mapa es el GPS crudo, como referencia.
 4. **Corregir posición** (las veces que quieras): al pasar por un punto que conozcas, pulsa el botón, deja la mira sobre él y confirma. La posición vuelve a ±1 m y el tramo recorrido desde la última referencia se endereza para terminar en ese punto. Cada corrección queda marcada en el mapa con un número.
-5. **Marcar punto B**: guarda el recorrido en el dispositivo (IndexedDB).
+5. **Zonas**: desde el botón *Zonas* (en PC o antes/después de navegar) se dibujan polígonos tocando el mapa y se guardan con un nombre en `localStorage`. Al navegar por dentro de una, aparece el aviso *"Estás pasando por la zona X"* y el teléfono vibra al entrar.
+6. **Marcar punto B**: guarda el recorrido en el dispositivo (IndexedDB).
 
 ## Estructura
 

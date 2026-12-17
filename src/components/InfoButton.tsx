@@ -14,6 +14,27 @@ export function InfoButton() {
             <h2>Navegación Concept</h2>
             <p className="info-version">v{APP_VERSION}</p>
             <p className="panel-note">{APP_VERSION_NOTES}</p>
+            <dl className="glossary">
+              <dt>Rumbo</dt>
+              <dd>Hacia dónde apunta la parte de arriba del teléfono, según la brújula.</dd>
+              <dt>GPS ±m</dt>
+              <dd>Precisión que reporta el GPS. En amarillo: demasiado mala para usarla.</dd>
+              <dt>Pasos</dt>
+              <dd>Pasos detectados y distancia recorrida (pasos × longitud de paso).</dd>
+              <dt>Desde A</dt>
+              <dd>Distancia en línea recta desde el punto de partida.</dd>
+              <dt>Incert.</dt>
+              <dd>Margen de error estimado de tu posición. Crece al caminar y vuelve a ±1 m al corregir.</dd>
+              <dt>Correc. GPS</dt>
+              <dd>Veces que el GPS tuvo que corregir a los sensores en este recorrido.</dd>
+              <dt>Puntos</dt>
+              <dd>Correcciones manuales que has marcado.</dd>
+              <dt>En el mapa</dt>
+              <dd>
+                Puntos azules: tu rastro. Naranjas numerados: correcciones. Gris: GPS sin procesar.
+                Morado: zonas guardadas.
+              </dd>
+            </dl>
             <button className="btn primary" onClick={() => setOpen(false)}>
               Cerrar
             </button>

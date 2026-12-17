@@ -1,7 +1,9 @@
 import type { StyleSpecification } from 'maplibre-gl'
 import { useEffect, useMemo, useRef } from 'react'
 import { Layer, Map, Marker, Source, useMap } from 'react-map-gl/maplibre'
+import type { LngLat } from '../nav/fusion'
 import { useNav } from '../store/navStore'
+import { closedRing, useZones, zoneCenter } from '../store/zoneStore'
 
 export const MAP_ID = 'main'
 
@@ -23,6 +25,8 @@ export function MapView() {
   const phase = useNav((s) => s.phase)
   const correcting = useNav((s) => s.correcting)
   const setFollow = useNav((s) => s.setFollow)
+  const drawing = useZones((s) => s.mode === 'drawing')
+  const addVertex = useZones((s) => s.addVertex)
 
   return (
     <Map
@@ -31,12 +35,21 @@ export function MapView() {
       mapStyle={OSM_STYLE}
       maxZoom={20}
       style={{ position: 'absolute', inset: 0 }}
+      cursor={drawing ? 'crosshair' : undefined}
+      onClick={(e) => {
+        if (drawing) addVertex([e.lngLat.lng, e.lngLat.lat])
+      }}
       onDragStart={() => {
         if (phase === 'navigating' && !correcting) setFollow(false)
       }}
     >
       <CameraController />
+      {/* Las capas siempre están montadas (con datos vacíos si no hay nada) para
+          que el orden de dibujo sea estable: zonas abajo, recorrido encima. */}
+      <ZonesLayer />
+      <DraftZoneLayer />
       <Trail />
+      <ZoneLabels />
       <PointMarkers />
       <GpsMarker />
       <PositionMarker />
@@ -100,26 +113,157 @@ function CameraController() {
   return null
 }
 
+const EMPTY = { type: 'FeatureCollection' as const, features: [] }
+const ZONE_COLOR = '#8b5cf6'
+/** Distancia mínima entre los puntos del rastro (si no, a 0.7 m por paso se ve como una línea). */
+const BREADCRUMB_SPACING_M = 2
+
+/** Distancia aproximada en metros (equirectangular): suficiente a escala de calle. */
+function approxMeters(a: LngLat, b: LngLat): number {
+  const R = 6371000
+  const rad = Math.PI / 180
+  const x = (b[0] - a[0]) * rad * Math.cos(((a[1] + b[1]) / 2) * rad)
+  const y = (b[1] - a[1]) * rad
+  return Math.hypot(x, y) * R
+}
+
 function Trail() {
   const trail = useNav((s) => s.trail)
-  const data = useMemo(
-    () => ({
-      type: 'Feature' as const,
-      properties: {},
-      geometry: { type: 'LineString' as const, coordinates: trail },
-    }),
+  const line = useMemo(
+    () =>
+      trail.length < 2
+        ? EMPTY
+        : {
+            type: 'Feature' as const,
+            properties: {},
+            geometry: { type: 'LineString' as const, coordinates: trail },
+          },
     [trail],
   )
-  if (trail.length < 2) return null
+  const dots = useMemo(() => {
+    const kept: LngLat[] = []
+    for (const p of trail) {
+      if (kept.length === 0 || approxMeters(kept[kept.length - 1], p) >= BREADCRUMB_SPACING_M) kept.push(p)
+    }
+    return {
+      type: 'FeatureCollection' as const,
+      features: kept.map((p) => ({
+        type: 'Feature' as const,
+        properties: {},
+        geometry: { type: 'Point' as const, coordinates: p },
+      })),
+    }
+  }, [trail])
   return (
-    <Source id="trail" type="geojson" data={data}>
+    <>
+      <Source id="trail" type="geojson" data={line}>
+        <Layer
+          id="trail-line"
+          type="line"
+          layout={{ 'line-join': 'round', 'line-cap': 'round' }}
+          paint={{ 'line-color': '#0284c7', 'line-width': 3, 'line-opacity': 0.6 }}
+        />
+      </Source>
+      <Source id="trail-dots" type="geojson" data={dots}>
+        <Layer
+          id="trail-dots"
+          type="circle"
+          paint={{
+            'circle-radius': ['interpolate', ['linear'], ['zoom'], 14, 2, 19, 5],
+            'circle-color': '#0284c7',
+            'circle-stroke-color': '#ffffff',
+            'circle-stroke-width': 1.5,
+          }}
+        />
+      </Source>
+    </>
+  )
+}
+
+function ZonesLayer() {
+  const zones = useZones((s) => s.zones)
+  const data = useMemo(
+    () => ({
+      type: 'FeatureCollection' as const,
+      features: zones.map((z) => ({
+        type: 'Feature' as const,
+        properties: { name: z.name },
+        geometry: { type: 'Polygon' as const, coordinates: [closedRing(z.ring)] },
+      })),
+    }),
+    [zones],
+  )
+  return (
+    <Source id="zones" type="geojson" data={data}>
+      <Layer id="zones-fill" type="fill" paint={{ 'fill-color': ZONE_COLOR, 'fill-opacity': 0.18 }} />
+      <Layer id="zones-line" type="line" paint={{ 'line-color': ZONE_COLOR, 'line-width': 2 }} />
+    </Source>
+  )
+}
+
+/** Polígono que se está dibujando: relleno (≥3 vértices), borde y vértices. */
+function DraftZoneLayer() {
+  const draft = useZones((s) => s.draft)
+  const data = useMemo(() => {
+    const features = []
+    if (draft.length >= 3) {
+      features.push({
+        type: 'Feature' as const,
+        properties: {},
+        geometry: { type: 'Polygon' as const, coordinates: [closedRing(draft)] },
+      })
+    }
+    if (draft.length >= 2) {
+      features.push({
+        type: 'Feature' as const,
+        properties: {},
+        geometry: { type: 'LineString' as const, coordinates: draft.length >= 3 ? closedRing(draft) : draft },
+      })
+    }
+    for (const p of draft) {
+      features.push({ type: 'Feature' as const, properties: {}, geometry: { type: 'Point' as const, coordinates: p } })
+    }
+    return { type: 'FeatureCollection' as const, features }
+  }, [draft])
+  return (
+    <Source id="draft-zone" type="geojson" data={data}>
       <Layer
-        id="trail-line"
+        id="draft-fill"
+        type="fill"
+        filter={['==', ['geometry-type'], 'Polygon']}
+        paint={{ 'fill-color': ZONE_COLOR, 'fill-opacity': 0.25 }}
+      />
+      <Layer
+        id="draft-line"
         type="line"
-        layout={{ 'line-join': 'round', 'line-cap': 'round' }}
-        paint={{ 'line-color': '#0284c7', 'line-width': 5, 'line-opacity': 0.85 }}
+        filter={['==', ['geometry-type'], 'LineString']}
+        paint={{ 'line-color': ZONE_COLOR, 'line-width': 2, 'line-dasharray': [2, 1] }}
+      />
+      <Layer
+        id="draft-points"
+        type="circle"
+        filter={['==', ['geometry-type'], 'Point']}
+        paint={{ 'circle-radius': 6, 'circle-color': ZONE_COLOR, 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 }}
       />
     </Source>
+  )
+}
+
+/** Nombres de las zonas (HTML, porque el estilo raster no tiene fuentes para etiquetas). */
+function ZoneLabels() {
+  const zones = useZones((s) => s.zones)
+  return (
+    <>
+      {zones.map((z) => {
+        const c = zoneCenter(z.ring)
+        return (
+          // pointer-events: none para que la etiqueta no tape los toques al dibujar.
+          <Marker key={z.id} longitude={c[0]} latitude={c[1]} anchor="center" style={{ pointerEvents: 'none' }}>
+            <div className="zone-label">{z.name}</div>
+          </Marker>
+        )
+      })}
+    </>
   )
 }
 
