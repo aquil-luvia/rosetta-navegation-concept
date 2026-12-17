@@ -2,7 +2,9 @@ import { useMap } from 'react-map-gl/maplibre'
 import { disableSensors, enableSensors } from '../nav/controller'
 import { useNav } from '../store/navStore'
 import { useZones } from '../store/zoneStore'
+import { usePhotos } from '../store/photoStore'
 import { MAP_ID } from './MapView'
+import { PhotoButton } from './PhotoButton'
 import { WithHint } from './WithHint'
 import { ZonePanel } from './ZonePanel'
 
@@ -13,6 +15,7 @@ export function ControlPanel({ navigationAvailable }: { navigationAvailable: boo
   const zoneMode = useZones((s) => s.mode)
   const zoneCount = useZones((s) => s.zones.length)
   const openZones = useZones((s) => s.openList)
+  const photoError = usePhotos((s) => s.error)
 
   const mapCenter = (): [number, number] | null => {
     if (!map) return null
@@ -64,6 +67,7 @@ export function ControlPanel({ navigationAvailable }: { navigationAvailable: boo
   return (
     <div className="panel">
       {nav.error && <p className="panel-error">{nav.error}</p>}
+      {photoError && <p className="panel-error">{photoError}</p>}
 
       {!navigationAvailable && (
         <>
@@ -195,6 +199,17 @@ export function ControlPanel({ navigationAvailable }: { navigationAvailable: boo
             <button className="btn fix" onClick={nav.startCorrecting}>
               Corregir posición
             </button>
+          </WithHint>
+          <WithHint
+            hint={
+              <>
+                Abre la cámara del teléfono. La foto se guarda en tu posición estimada, con la hora,
+                hacia dónde mirabas y la zona en la que estás. Tómala parado: mientras la cámara
+                está abierta, la app no cuenta pasos. Toca el icono de cámara en el mapa para verla.
+              </>
+            }
+          >
+            <PhotoButton />
           </WithHint>
           <div className="row">
             <button className="btn" onClick={cancel}>

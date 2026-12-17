@@ -32,10 +32,12 @@ export function InfoButton() {
               <dd>Veces que el GPS tuvo que corregir a los sensores en este recorrido.</dd>
               <dt>Puntos</dt>
               <dd>Correcciones manuales que has marcado.</dd>
+              <dt>Fotos</dt>
+              <dd>Fotos tomadas en este recorrido.</dd>
               <dt>En el mapa</dt>
               <dd>
                 Puntos azules: tu rastro. Naranjas numerados: correcciones. Gris: GPS sin procesar.
-                Morado: zonas guardadas.
+                Morado: zonas guardadas. Icono de cámara: fotos (tócalo para verla).
               </dd>
             </dl>
             <button className="btn primary" onClick={() => setOpen(false)}>

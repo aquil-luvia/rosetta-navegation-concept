@@ -6,19 +6,25 @@ import { InfoButton } from './components/InfoButton'
 import { ZoneBanner } from './components/ZoneBanner'
 import { MapView } from './components/MapView'
 import { canNavigate, detectCapabilities } from './lib/capabilities'
-import { loadLastSession } from './lib/storage'
+import { PhotoViewer } from './components/PhotoViewer'
+import { dataService } from './services/dataService'
 import { useNav } from './store/navStore'
+import { usePhotos } from './store/photoStore'
+import { useZones } from './store/zoneStore'
 
 function App() {
   const caps = useMemo(() => detectCapabilities(), [])
   const sensorStatus = useNav((s) => s.sensorStatus)
   const phase = useNav((s) => s.phase)
   const correcting = useNav((s) => s.correcting)
+  const tripId = useNav((s) => s.tripId)
   const navigationAvailable = canNavigate(caps) && sensorStatus !== 'unavailable'
 
   // Mostrar el último recorrido guardado en este dispositivo (también en PC).
   useEffect(() => {
-    loadLastSession()
+    void useZones.getState().load()
+    dataService
+      .loadLastSession()
       .then((s) => {
         if (s && useNav.getState().phase === 'idle') useNav.getState().showSession(s)
       })
@@ -26,6 +32,11 @@ function App() {
         // IndexedDB puede no estar disponible (p. ej. modo privado): no es crítico.
       })
   }, [])
+
+  // Fotos del recorrido actual o del mostrado.
+  useEffect(() => {
+    void usePhotos.getState().loadForTrip(tripId)
+  }, [tripId])
 
   return (
     <MapProvider>
@@ -38,6 +49,7 @@ function App() {
         <ZoneBanner />
         <InfoButton />
         <ControlPanel navigationAvailable={navigationAvailable} />
+        <PhotoViewer />
       </div>
     </MapProvider>
   )

@@ -10,7 +10,8 @@ La web se puede abrir desde PC o móvil, pero la navegación solo se activa en m
 3. **Caminar**: la posición se estima por *dead reckoning* (pasos del acelerómetro + rumbo de la brújula). Los sensores mandan: el GPS solo actúa como barrera de seguridad y corrige con suavidad cuando la estimación es claramente incompatible con él (más allá de la incertidumbre de los sensores + un radio GPS ampliado de al menos 15 m, como mucho cada 5 s). Se puede apagar para navegar solo con sensores. El punto gris del mapa es el GPS crudo, como referencia.
 4. **Corregir posición** (las veces que quieras): al pasar por un punto que conozcas, pulsa el botón, deja la mira sobre él y confirma. La posición vuelve a ±1 m y el tramo recorrido desde la última referencia se endereza para terminar en ese punto. Cada corrección queda marcada en el mapa con un número.
 5. **Zonas**: desde el botón *Zonas* (en PC o antes/después de navegar) se dibujan polígonos tocando el mapa y se guardan con un nombre en `localStorage`. Al navegar por dentro de una, aparece el aviso *"Estás pasando por la zona X"* y el teléfono vibra al entrar.
-6. **Marcar punto B**: guarda el recorrido en el dispositivo (IndexedDB).
+6. **Tomar foto**: abre la cámara nativa del teléfono. La foto se reduce a ~1600 px y se guarda con la posición estimada, la incertidumbre, el rumbo, la hora y la zona. Aparece en el mapa como un icono de cámara.
+7. **Marcar punto B**: guarda el recorrido en el dispositivo (IndexedDB).
 
 ## Estructura
 
@@ -19,9 +20,22 @@ src/
   sensors/     APIs del navegador: brújula, detector de pasos, GPS, wake lock
   nav/         fusion.ts (dead reckoning + corrección GPS) y controller.ts (arranque/parada de sensores)
   store/       estado global (zustand)
-  lib/         detección de capacidades/permisos y almacenamiento
+  services/    capa de datos (DataService): hoy implementación local, mañana el backend
+  lib/         detección de capacidades/permisos y compresión de imágenes
   components/  mapa (maplibre + react-map-gl), HUD y panel de control
 ```
+
+## Datos y backend
+
+Todo acceso a datos pasa por `src/services/dataService.ts` (interfaz `DataService`). Hoy la implementación es local y simula el backend:
+
+| Dato | Dónde |
+|---|---|
+| Zonas | `localStorage` |
+| Recorridos | IndexedDB |
+| Fotos | IndexedDB (metadatos y binarios en almacenes separados) |
+
+Para conectar el backend, basta con escribir una implementación HTTP de `DataService` y asignarla en `dataService`. Los modelos están en `src/services/types.ts`.
 
 ## Desarrollo
 

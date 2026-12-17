@@ -11,6 +11,7 @@
   --a: #16a34a;
   --b: #dc2626;
   --fix: #f59e0b;
+  --photo: #ec4899;
 
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   color: var(--text);
@@ -317,6 +318,7 @@ body,
 .info-backdrop {
   position: absolute;
   inset: 0;
+  z-index: 10;
   background: rgba(0, 0, 0, 0.45);
   display: grid;
   place-items: center;
@@ -498,4 +500,46 @@ body,
 .glossary dd {
   margin: 2px 0 0;
   color: var(--muted);
+}
+
+/* ---------- Fotos ---------- */
+.btn.photo {
+  border-color: var(--photo);
+  color: #f9a8d4;
+}
+
+.photo-pin {
+  width: 30px;
+  height: 30px;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  border: 2px solid #fff;
+  background: var(--photo);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+}
+
+.photo-pin svg {
+  transform: rotate(45deg);
+}
+
+.photo-card {
+  max-width: 420px;
+}
+
+.photo-img {
+  width: 100%;
+  max-height: 55dvh;
+  object-fit: contain;
+  border-radius: 10px;
+  background: #000;
+  min-height: 160px;
+}
+
+.photo-meta dd {
+  word-break: break-word;
 }

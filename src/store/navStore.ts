@@ -8,7 +8,8 @@ import {
   type Estimate,
   type LngLat,
 } from '../nav/fusion'
-import { saveSession, type SavedSession } from '../lib/storage'
+import { dataService } from '../services/dataService'
+import type { SavedSession } from '../services/types'
 import type { GpsFix } from '../sensors/gps'
 
 /**
@@ -33,6 +34,8 @@ interface NavState {
   /** Si es false se navega solo con sensores. */
   gpsCorrection: boolean
 
+  /** Id del recorrido actual o mostrado; agrupa fotos y será el id de la sesión. */
+  tripId: string | null
   pointA: LngLat | null
   pointB: LngLat | null
   estimate: Estimate | null
@@ -73,6 +76,7 @@ interface NavState {
 }
 
 const emptyTrip = {
+  tripId: null as string | null,
   pointA: null,
   pointB: null,
   estimate: null,
@@ -141,6 +145,7 @@ export const useNav = create<NavState>()((set, get) => ({
   placeA: (position) =>
     set({
       phase: 'navigating',
+      tripId: crypto.randomUUID(),
       pointA: position,
       estimate: { position, uncertainty: INITIAL_UNCERTAINTY_M },
       trail: [position],
@@ -176,26 +181,19 @@ export const useNav = create<NavState>()((set, get) => ({
   },
 
   markB: () => {
-    const { estimate, pointA, trail, steps, manualFixes, correcting } = get()
-    if (!estimate || !pointA || correcting) return
+    const { estimate, pointA, trail, steps, manualFixes, correcting, tripId } = get()
+    if (!estimate || !pointA || !tripId || correcting) return
     const pointB = estimate.position
     set({ phase: 'finished', pointB })
-    saveSession({
-      id: crypto.randomUUID(),
-      createdAt: Date.now(),
-      pointA,
-      pointB,
-      trail,
-      steps,
-      fixes: manualFixes,
-    }).catch(
-      (err: unknown) => set({ error: `No se pudo guardar el recorrido: ${String(err)}` }),
-    )
+    dataService
+      .saveSession({ id: tripId, createdAt: Date.now(), pointA, pointB, trail, steps, fixes: manualFixes })
+      .catch((err: unknown) => set({ error: `No se pudo guardar el recorrido: ${String(err)}` }))
   },
 
   showSession: (s) =>
     set({
       phase: 'finished',
+      tripId: s.id,
       pointA: s.pointA,
       pointB: s.pointB,
       trail: s.trail,

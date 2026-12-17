@@ -1,5 +1,6 @@
 import distance from '@turf/distance'
 import { useNav } from '../store/navStore'
+import { usePhotos } from '../store/photoStore'
 import { MAX_GPS_ACCURACY_M } from '../nav/fusion'
 
 const CARDINALS = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO']
@@ -21,6 +22,7 @@ export function Hud() {
   const gpsCorrection = useNav((s) => s.gpsCorrection)
   const gpsCorrections = useNav((s) => s.gpsCorrections)
   const manualFixes = useNav((s) => s.manualFixes)
+  const photoCount = usePhotos((s) => s.photos.length)
 
   if (sensorStatus !== 'active' && phase !== 'navigating') return null
 
@@ -47,6 +49,7 @@ export function Hud() {
             tone={gpsCorrection && gpsCorrections > 0 ? 'warn' : undefined}
           />
           <Stat label="Puntos" value={String(manualFixes.length)} />
+          <Stat label="Fotos" value={String(photoCount)} />
         </>
       )}
     </div>

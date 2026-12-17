@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { Layer, Map, Marker, Source, useMap } from 'react-map-gl/maplibre'
 import type { LngLat } from '../nav/fusion'
 import { useNav } from '../store/navStore'
+import { usePhotos } from '../store/photoStore'
 import { closedRing, useZones, zoneCenter } from '../store/zoneStore'
 
 export const MAP_ID = 'main'
@@ -51,6 +52,7 @@ export function MapView() {
       <Trail />
       <ZoneLabels />
       <PointMarkers />
+      <PhotoMarkers />
       <GpsMarker />
       <PositionMarker />
     </Map>
@@ -263,6 +265,27 @@ function ZoneLabels() {
           </Marker>
         )
       })}
+    </>
+  )
+}
+
+function PhotoMarkers() {
+  const photos = usePhotos((s) => s.photos)
+  const open = usePhotos((s) => s.open)
+  return (
+    <>
+      {photos.map((p) => (
+        <Marker key={p.id} longitude={p.position[0]} latitude={p.position[1]} anchor="bottom">
+          <button className="photo-pin" aria-label="Ver foto" onClick={() => open(p)}>
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden>
+              <path
+                fill="currentColor"
+                d="M9 4 7.2 6H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3.2L15 4H9Zm3 4.5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9Zm0 2a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Z"
+              />
+            </svg>
+          </button>
+        </Marker>
+      ))}
     </>
   )
 }

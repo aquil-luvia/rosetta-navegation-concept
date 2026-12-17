@@ -2,14 +2,10 @@ import booleanPointInPolygon from '@turf/boolean-point-in-polygon'
 import { polygon } from '@turf/helpers'
 import { create } from 'zustand'
 import type { LngLat } from '../nav/fusion'
+import { dataService } from '../services/dataService'
+import type { Zone } from '../services/types'
 
-export interface Zone {
-  id: string
-  name: string
-  /** Vértices del polígono, sin repetir el primero al final. */
-  ring: LngLat[]
-  createdAt: number
-}
+export type { Zone }
 
 /**
  * closed  → panel de zonas cerrado
@@ -19,32 +15,13 @@ export interface Zone {
  */
 export type ZoneMode = 'closed' | 'list' | 'drawing' | 'naming'
 
-const STORAGE_KEY = 'navegacion-concept:zones'
-
-function loadZones(): Zone[] {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    return raw ? (JSON.parse(raw) as Zone[]) : []
-  } catch {
-    return []
-  }
-}
-
-function persistZones(zones: Zone[]): string | null {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(zones))
-    return null
-  } catch (err) {
-    return `No se pudieron guardar las zonas: ${String(err)}`
-  }
-}
-
 interface ZoneState {
   zones: Zone[]
   mode: ZoneMode
   draft: LngLat[]
   error: string | null
 
+  load: () => Promise<void>
   openList: () => void
   close: () => void
   startDrawing: () => void
@@ -58,10 +35,18 @@ interface ZoneState {
 }
 
 export const useZones = create<ZoneState>()((set, get) => ({
-  zones: loadZones(),
+  zones: [],
   mode: 'closed',
   draft: [],
   error: null,
+
+  load: async () => {
+    try {
+      set({ zones: await dataService.listZones() })
+    } catch (err) {
+      set({ error: `No se pudieron cargar las zonas: ${String(err)}` })
+    }
+  },
 
   openList: () => set({ mode: 'list', error: null }),
   close: () => set({ mode: 'closed', draft: [] }),
@@ -80,12 +65,14 @@ export const useZones = create<ZoneState>()((set, get) => ({
     const { draft, zones } = get()
     if (draft.length < 3 || !name.trim()) return
     const next = [...zones, { id: crypto.randomUUID(), name: name.trim(), ring: draft, createdAt: Date.now() }]
-    set({ zones: next, mode: 'list', draft: [], error: persistZones(next) })
+    set({ zones: next, mode: 'list', draft: [], error: null })
+    persist(next, set)
   },
 
   deleteZone: (id) => {
     const next = get().zones.filter((z) => z.id !== id)
-    set({ zones: next, error: persistZones(next) })
+    set({ zones: next, error: null })
+    persist(next, set)
   },
 }))
 
@@ -111,4 +98,8 @@ export function ringBounds(ring: LngLat[]): [LngLat, LngLat] {
     [Math.min(...lngs), Math.min(...lats)],
     [Math.max(...lngs), Math.max(...lats)],
   ]
+}
+
+function persist(zones: Zone[], set: (s: Partial<ZoneState>) => void) {
+  dataService.saveZones(zones).catch((err: unknown) => set({ error: `No se pudieron guardar las zonas: ${String(err)}` }))
 }
