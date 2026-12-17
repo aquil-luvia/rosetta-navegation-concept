@@ -121,11 +121,15 @@ export function ControlPanel({ navigationAvailable }: { navigationAvailable: boo
                 El punto de partida es la referencia de toda la navegación: desde aquí se calcula
                 cada paso. Elige un lugar que conozcas con exactitud (una esquina, una puerta, un
                 poste) para que el error empiece en cero.
+                <br />
+                Cada paso se cuenta en la dirección a la que apunta la parte de arriba del teléfono:
+                si caminas de lado o hacia atrás sin girarlo, el recorrido se dibujará hacia el frente.
               </>
             }
           >
             <p className="panel-note">
               Párate en un punto que conozcas y mueve el mapa hasta que la mira quede sobre él.
+              Al caminar, sostén el teléfono apuntando hacia donde vas.
             </p>
           </WithHint>
           <div className="row">

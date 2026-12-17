@@ -42,4 +42,5 @@ En el repositorio: **Settings → Pages → Source: GitHub Actions**.
 
 - Una PWA no recibe sensores con la pantalla bloqueada o en segundo plano (por eso se usa Wake Lock).
 - El rumbo es correcto con el teléfono más o menos horizontal; falta compensar la inclinación.
+- Cada paso se cuenta en la dirección a la que apunta el teléfono: si se camina de lado o hacia atrás sin girarlo, el recorrido se dibuja hacia el frente.
 - Los tiles de `tile.openstreetmap.org` sirven para desarrollo. Para tener muchos usuarios o mapas offline hay que usar otro proveedor o tiles propios.

@@ -1,0 +1,17 @@
+# Normaliza los finales de línea: LF en el repositorio y en el disco,
+# para que Windows (local) y Linux (contenedor git, GitHub Actions) coincidan.
+* text=auto eol=lf
+
+# Binarios: sin conversión ni diff de texto.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.pdf binary
+
+# Generado por npm: sin diff legible ni conflictos de merge línea a línea.
+package-lock.json -diff linguist-generated

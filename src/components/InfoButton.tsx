@@ -16,7 +16,10 @@ export function InfoButton() {
             <p className="panel-note">{APP_VERSION_NOTES}</p>
             <dl className="glossary">
               <dt>Rumbo</dt>
-              <dd>Hacia dónde apunta la parte de arriba del teléfono, según la brújula.</dd>
+              <dd>
+                Hacia dónde apunta la parte de arriba del teléfono, según la brújula. Cada paso se
+                cuenta en esa dirección: sostén el teléfono apuntando hacia donde caminas.
+              </dd>
               <dt>GPS ±m</dt>
               <dd>Precisión que reporta el GPS. En amarillo: demasiado mala para usarla.</dd>
               <dt>Pasos</dt>
