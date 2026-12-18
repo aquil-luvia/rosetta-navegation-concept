@@ -1,5 +1,7 @@
 # Navegación Concept
 
+Documentación técnica: [docs/README.md](docs/README.md).
+
 PWA de navegación sobre OpenStreetMap usando los sensores del teléfono.
 La web se puede abrir desde PC o móvil, pero la navegación solo se activa en móvil.
 
