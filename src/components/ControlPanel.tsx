@@ -7,6 +7,7 @@ import { usePhotos } from '../store/photoStore'
 import { ErrorNote } from './ErrorNote'
 import { MAP_ID } from './mapId'
 import { PhotoButton } from './PhotoButton'
+import { SegmentNote } from './SegmentNote'
 import { WithHint } from './WithHint'
 import { ZonePanel } from './ZonePanel'
 
@@ -170,6 +171,7 @@ export function ControlPanel({ navigationAvailable }: { navigationAvailable: boo
 
       {nav.phase === 'navigating' && !nav.correcting && (
         <>
+          <SegmentNote />
           <WithHint
             hint={
               <>
@@ -197,7 +199,8 @@ export function ControlPanel({ navigationAvailable }: { navigationAvailable: boo
               <>
                 <strong>Corregir</strong>: cuando pases por un punto que conozcas, márcalo para quitar
                 el error acumulado. Tu posición vuelve a ese punto y el tramo recorrido desde la
-                referencia anterior se endereza. Queda en el mapa como una píldora gris numerada.
+                referencia anterior se endereza. Queda en el mapa como una píldora gris numerada, y
+                verás cuánto se habían desviado tus pasos en distancia y rumbo.
                 <br />
                 <strong>Foto</strong>: abre la cámara del teléfono. La foto se guarda en tu posición,
                 con la hora, hacia dónde mirabas y la zona en la que estás. Tómala parado: con la
@@ -242,17 +245,19 @@ function GpsToggle() {
     <WithHint
       hint={
         <>
-          Encendido: la ubicación del teléfono solo te reubica si tus pasos se desvían mucho (más
-          que su margen de error), y lo hace con suavidad. Apagado: tu posición sale solo de tus
-          pasos y la brújula. El anillo gris del mapa es la ubicación del teléfono, como referencia.
+          Encendido: tu posición combina tus pasos con la señal del teléfono. Cada lectura se
+          revisa antes de usarla (precisión, antigüedad, saltos imposibles, si estás quieto) y
+          pesa más cuanto mejor es. Si la señal contradice a tus pasos se descarta, salvo que lo
+          haga varias veces seguidas: entonces se asume que tus pasos se desviaron. Apagado: solo
+          tus pasos y la brújula. El anillo gris del mapa es la señal sin procesar.
         </>
       }
     >
       <label className="switch">
         <input type="checkbox" checked={gpsCorrection} onChange={(e) => setGpsCorrection(e.target.checked)} />
         <span>
-          Ajuste automático
-          <small>{gpsCorrection ? 'te reubica solo si te desvías mucho' : 'solo con tus pasos y la brújula'}</small>
+          Combinar con la señal
+          <small>{gpsCorrection ? 'pasos + señal, según su calidad' : 'solo tus pasos y la brújula'}</small>
         </span>
       </label>
     </WithHint>

@@ -1,26 +1,23 @@
 import { create } from 'zustand'
-import {
-  applyGps,
-  applyStep,
-  GPS_CORRECTION_INTERVAL_MS,
-  INITIAL_UNCERTAINTY_M,
-  warpTrail,
-  type Estimate,
-  type LngLat,
-} from '../nav/fusion'
+import { anchorAt, applyGps, applyStep, warpTrail, type Estimate, type LngLat } from '../nav/fusion'
+import { evaluateGps, initialGate, type GpsGateState } from '../nav/gpsQuality'
+import { addStep, closeSegment, startSegment, type SegmentTracker } from '../nav/segments'
 import { dataService } from '../services/dataService'
-import type { SavedSession } from '../services/types'
+import type { GpsLogEntry, SavedSession, SegmentResult } from '../services/types'
 import type { GpsFix } from '../sensors/gps'
 
 /**
  * idle       → sin recorrido activo
  * placing-a  → sensores activos, el usuario elige el punto A con la mira
- * navigating → dead reckoning desde A; el GPS solo corrige desvíos grandes.
- *              Con `correcting` el usuario marca un punto conocido para corregir.
+ * navigating → fusión de pasos + GPS (filtro de Kalman) desde A.
+ *              Con `correcting` el usuario marca un punto conocido (anclaje).
  * finished   → punto B marcado (o recorrido guardado cargado)
  */
 export type Phase = 'idle' | 'placing-a' | 'navigating' | 'finished'
 export type SensorStatus = 'off' | 'requesting' | 'active' | 'denied' | 'unavailable'
+
+/** Límite del registro de lecturas GPS por recorrido (~1 h a 1 Hz). */
+const GPS_LOG_LIMIT = 4000
 
 interface NavState {
   phase: Phase
@@ -31,7 +28,7 @@ interface NavState {
   heading: number | null
   gps: GpsFix | null
   stepLength: number
-  /** Si es false se navega solo con sensores. */
+  /** Si es false se navega solo con pasos y brújula. */
   gpsCorrection: boolean
 
   /** Id del recorrido actual o mostrado; agrupa fotos y será el id de la sesión. */
@@ -41,13 +38,22 @@ interface NavState {
   estimate: Estimate | null
   trail: LngLat[]
   steps: number
-  /** Veces que el GPS tuvo que corregir la estimación en este recorrido. */
-  gpsCorrections: number
-  lastCorrectionAt: number
+  lastStepAt: number
+
+  /** Estado de la evaluación de calidad GPS. */
+  gate: GpsGateState
+  gpsUsed: number
+  gpsReceived: number
+  gpsLog: GpsLogEntry[]
+
   /** Puntos conocidos marcados por el usuario durante el recorrido. */
   manualFixes: LngLat[]
   /** Índice del trail de la última referencia (A o última corrección manual). */
   anchorIndex: number
+  /** Tramo en curso desde el último anclaje. */
+  segment: SegmentTracker | null
+  /** Tramos cerrados en este recorrido. */
+  segments: SegmentResult[]
   /** El usuario está colocando la mira para una corrección manual. */
   correcting: boolean
 
@@ -80,12 +86,17 @@ const emptyTrip = {
   pointA: null,
   pointB: null,
   estimate: null,
-  trail: [],
+  trail: [] as LngLat[],
   steps: 0,
-  gpsCorrections: 0,
-  lastCorrectionAt: 0,
+  lastStepAt: 0,
+  gate: initialGate,
+  gpsUsed: 0,
+  gpsReceived: 0,
+  gpsLog: [] as GpsLogEntry[],
   manualFixes: [] as LngLat[],
   anchorIndex: 0,
+  segment: null as SegmentTracker | null,
+  segments: [] as SegmentResult[],
   correcting: false,
 }
 
@@ -111,52 +122,63 @@ export const useNav = create<NavState>()((set, get) => ({
   setHeadingUp: (headingUp) => set({ headingUp }),
 
   registerStep: () => {
-    const { phase, estimate, heading, stepLength, trail, steps } = get()
+    const { phase, estimate, heading, stepLength, trail, steps, segment } = get()
     if (phase !== 'navigating' || !estimate || heading == null) return
     const next = applyStep(estimate, heading, stepLength)
-    set({ estimate: next, trail: [...trail, next.position], steps: steps + 1 })
+    set({
+      estimate: next,
+      trail: [...trail, next.position],
+      steps: steps + 1,
+      lastStepAt: Date.now(),
+      segment: segment ? addStep(segment, heading, stepLength) : segment,
+    })
   },
 
   registerGps: (fix) => {
-    const { phase, estimate, trail, gpsCorrection, lastCorrectionAt, gpsCorrections, correcting } = get()
-    const now = Date.now()
-    const canCorrect =
-      phase === 'navigating' &&
-      estimate != null &&
-      gpsCorrection &&
-      !correcting &&
-      now - lastCorrectionAt >= GPS_CORRECTION_INTERVAL_MS
-    if (!canCorrect) return set({ gps: fix, gpsError: null })
+    const s = get()
+    if (s.phase !== 'navigating' || !s.estimate || !s.gpsCorrection || s.correcting) {
+      return set({ gps: fix, gpsError: null })
+    }
 
-    const next = applyGps(estimate, fix.position, fix.accuracy)
-    if (next === estimate) return set({ gps: fix, gpsError: null })
+    const now = Date.now()
+    const { decision, gate } = evaluateGps(fix, s.estimate, s.gate, s.lastStepAt, now)
+    const entry: GpsLogEntry = {
+      t: fix.timestamp,
+      position: fix.position,
+      accuracy: fix.accuracy,
+      decision: decision.kind,
+      reason: decision.reason,
+    }
+    const gpsLog = s.gpsLog.length < GPS_LOG_LIMIT ? [...s.gpsLog, entry] : s.gpsLog
+    const base = { gps: fix, gpsError: null, gate, gpsLog, gpsReceived: s.gpsReceived + 1 }
+
+    if (decision.kind !== 'use') return set(base)
+
+    const next = applyGps(s.estimate, fix.position, decision.sigma, decision.inflate)
     set({
-      gps: fix,
-      gpsError: null,
+      ...base,
       estimate: next,
-      trail: [...trail, next.position],
-      gpsCorrections: gpsCorrections + 1,
-      lastCorrectionAt: now,
+      trail: [...s.trail, next.position],
+      gpsUsed: s.gpsUsed + 1,
+      segment: s.segment ? { ...s.segment, gpsUsed: s.segment.gpsUsed + 1 } : s.segment,
     })
   },
 
   startPlacingA: () => set({ ...emptyTrip, phase: 'placing-a', follow: true }),
 
-  placeA: (position) =>
+  placeA: (position) => {
+    const now = Date.now()
     set({
+      ...emptyTrip,
       phase: 'navigating',
       tripId: crypto.randomUUID(),
       pointA: position,
-      estimate: { position, uncertainty: INITIAL_UNCERTAINTY_M },
+      estimate: anchorAt(position),
       trail: [position],
-      steps: 0,
-      gpsCorrections: 0,
-      lastCorrectionAt: 0,
-      manualFixes: [],
-      anchorIndex: 0,
-      correcting: false,
+      segment: startSegment(1, position, now),
       follow: true,
-    }),
+    })
+  },
 
   startCorrecting: () => {
     if (get().phase === 'navigating') set({ correcting: true, follow: false })
@@ -165,33 +187,49 @@ export const useNav = create<NavState>()((set, get) => ({
   cancelCorrecting: () => set({ correcting: false, follow: true }),
 
   applyManualFix: (position) => {
-    const { phase, estimate, trail, anchorIndex, manualFixes } = get()
+    const { phase, estimate, trail, anchorIndex, manualFixes, segment, segments } = get()
     if (phase !== 'navigating' || !estimate) return
+    const now = Date.now()
+    const result = segment ? closeSegment(segment, position, estimate.position, estimate.uncertainty, now) : null
     const warped = warpTrail(trail, anchorIndex, position)
     set({
-      estimate: { position, uncertainty: INITIAL_UNCERTAINTY_M },
+      estimate: anchorAt(position),
       trail: warped,
       anchorIndex: warped.length - 1,
       manualFixes: [...manualFixes, position],
+      segment: startSegment((segment?.index ?? 0) + 1, position, now),
+      segments: result ? [...segments, result] : segments,
       correcting: false,
       follow: true,
-      // Evita que el GPS "deshaga" la corrección justo después.
-      lastCorrectionAt: Date.now(),
+      // El GPS no puede corregir justo después: tu marca manda.
+      gate: { ...get().gate, lastUsedAt: now, streak: 0 },
     })
   },
 
   markB: () => {
-    const { estimate, pointA, trail, steps, manualFixes, correcting, tripId } = get()
-    if (!estimate || !pointA || !tripId || correcting) return
-    const pointB = estimate.position
+    const s = get()
+    if (!s.estimate || !s.pointA || !s.tripId || s.correcting) return
+    const pointB = s.estimate.position
     set({ phase: 'finished', pointB })
     dataService
-      .saveSession({ id: tripId, createdAt: Date.now(), pointA, pointB, trail, steps, fixes: manualFixes })
+      .saveSession({
+        id: s.tripId,
+        createdAt: Date.now(),
+        pointA: s.pointA,
+        pointB,
+        trail: s.trail,
+        steps: s.steps,
+        fixes: s.manualFixes,
+        segments: s.segments,
+        gpsLog: s.gpsLog,
+        stepLength: s.stepLength,
+      })
       .catch((err: unknown) => set({ error: `No se pudo guardar el recorrido: ${String(err)}` }))
   },
 
   showSession: (s) =>
     set({
+      ...emptyTrip,
       phase: 'finished',
       tripId: s.id,
       pointA: s.pointA,
@@ -199,7 +237,7 @@ export const useNav = create<NavState>()((set, get) => ({
       trail: s.trail,
       steps: s.steps,
       manualFixes: s.fixes ?? [],
-      estimate: null,
+      segments: s.segments ?? [],
     }),
 
   reset: () => set({ ...emptyTrip, phase: 'idle', error: null }),

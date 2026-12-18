@@ -1,5 +1,6 @@
 import distance from '@turf/distance'
-import { MAX_GPS_ACCURACY_M } from '../nav/fusion'
+import { confidenceOf } from '../nav/fusion'
+import { MAX_GPS_ACCURACY_M } from '../nav/gpsQuality'
 import { useNav } from '../store/navStore'
 import { usePhotos } from '../store/photoStore'
 
@@ -20,14 +21,15 @@ export function Hud() {
   const pointA = useNav((s) => s.pointA)
   const estimate = useNav((s) => s.estimate)
   const gpsCorrection = useNav((s) => s.gpsCorrection)
-  const gpsCorrections = useNav((s) => s.gpsCorrections)
-  const manualFixes = useNav((s) => s.manualFixes)
+  const gpsUsed = useNav((s) => s.gpsUsed)
+  const gpsReceived = useNav((s) => s.gpsReceived)
   const photoCount = usePhotos((s) => s.photos.length)
 
   if (sensorStatus !== 'active' && phase !== 'navigating') return null
 
   const fromA = pointA && estimate ? distance(pointA, estimate.position, { units: 'meters' }) : null
   const signalOk = !gpsError && gps != null && gps.accuracy <= MAX_GPS_ACCURACY_M
+  const confidence = estimate ? confidenceOf(estimate) : null
 
   return (
     <div className="hud">
@@ -39,11 +41,15 @@ export function Hud() {
       />
       {phase === 'navigating' && (
         <>
+          <Stat
+            label="Confianza"
+            value={confidence ?? '—'}
+            tone={confidence === 'alta' ? 'ok' : confidence === 'baja' ? 'warn' : undefined}
+          />
+          <Stat label="Margen" value={estimate ? `±${estimate.uncertainty.toFixed(1)} m` : '—'} />
           <Stat label="Pasos" value={`${steps} · ${(steps * stepLength).toFixed(0)} m`} />
           <Stat label="Desde A" value={fromA == null ? '—' : `${fromA.toFixed(1)} m`} />
-          <Stat label="Margen" value={estimate ? `±${estimate.uncertainty.toFixed(1)} m` : '—'} />
-          <Stat label="Ajustes" value={gpsCorrection ? String(gpsCorrections) : 'apagado'} />
-          <Stat label="Puntos" value={String(manualFixes.length)} />
+          <Stat label="Lecturas" value={gpsCorrection ? `${gpsUsed}/${gpsReceived}` : 'apagado'} />
           <Stat label="Fotos" value={String(photoCount)} />
         </>
       )}

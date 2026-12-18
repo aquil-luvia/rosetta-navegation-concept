@@ -880,3 +880,59 @@ body,
     animation: none !important;
   }
 }
+
+/* ---------- Resultado del tramo (corrección) ---------- */
+.segment-note {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #000;
+  border: 1px solid var(--border);
+  box-shadow: var(--fx-sunken);
+}
+
+.segment-note p {
+  margin: 0;
+}
+
+.segment-note-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.segment-note-head strong {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.segment-note-detail {
+  margin-top: 2px !important;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* Píldora gris de Rosetta (estado "corrección"). */
+.pill-neutral {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--neutral-bg);
+  color: var(--neutral-fg);
+  font-size: 11px;
+}
+
+.segment-note-warn {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  color: var(--error-fg) !important;
+}
+
+.segment-note-warn .icon-warn {
+  margin-top: 1px;
+  width: 12px;
+  height: 12px;
+}

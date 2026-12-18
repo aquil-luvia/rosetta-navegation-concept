@@ -40,12 +40,18 @@ export function InfoButton() {
                 <dd>Pasos detectados y distancia recorrida (pasos × longitud de paso).</dd>
                 <dt>Desde A</dt>
                 <dd>Distancia en línea recta desde el punto de partida.</dd>
+                <dt>Confianza</dt>
+                <dd>
+                  Qué tan fiable es tu posición: alta (verde, menos de 3 m), media (menos de 8 m) o
+                  baja (ámbar con icono). Con confianza baja, corrige en el próximo punto que conozcas.
+                </dd>
                 <dt>Margen</dt>
-                <dd>Margen de error de tu posición. Crece al caminar y vuelve a ±1 m al corregir.</dd>
-                <dt>Ajustes</dt>
-                <dd>Veces que la ubicación del teléfono tuvo que reubicarte en este recorrido.</dd>
-                <dt>Puntos</dt>
-                <dd>Correcciones que has marcado tú.</dd>
+                <dd>Margen de error de tu posición. Crece al caminar, baja con buena señal y vuelve a ±1 m al corregir.</dd>
+                <dt>Lecturas</dt>
+                <dd>
+                  Lecturas de la señal usadas / recibidas. Se descartan las imprecisas, viejas, con saltos
+                  imposibles o que contradicen a tus pasos, y se ignoran mientras estás quieto.
+                </dd>
                 <dt>Fotos</dt>
                 <dd>Fotos tomadas en este recorrido.</dd>
                 <dt>En el mapa</dt>
