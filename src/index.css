@@ -936,3 +936,164 @@ body,
   width: 12px;
   height: 12px;
 }
+
+/* ---------- Puntos conocidos (mira circular, como los GCP de Rosetta) ---------- */
+.known-point {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: default;
+}
+
+.known-point-mark {
+  position: relative;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid var(--muted);
+  background: rgba(0, 0, 0, 0.6);
+  box-shadow: 0 0 0 1px #000;
+}
+
+.known-point-mark::before,
+.known-point-mark::after {
+  content: '';
+  position: absolute;
+  background: var(--muted);
+}
+
+.known-point-mark::before {
+  left: 50%;
+  top: 2px;
+  bottom: 2px;
+  width: 1.5px;
+  transform: translateX(-50%);
+}
+
+.known-point-mark::after {
+  top: 50%;
+  left: 2px;
+  right: 2px;
+  height: 1.5px;
+  transform: translateY(-50%);
+}
+
+.known-point-name {
+  padding: 0 5px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.7);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+/* Se puede tocar: contorno rojo (selección) y área de toque mayor. */
+.known-point.selectable {
+  cursor: pointer;
+  padding: 8px;
+  margin: -8px;
+}
+
+.known-point.selectable .known-point-mark {
+  width: 26px;
+  height: 26px;
+  border-color: var(--primary-300);
+}
+
+.known-point.selectable .known-point-mark::before,
+.known-point.selectable .known-point-mark::after {
+  background: var(--primary-300);
+}
+
+.known-point.selectable .known-point-name {
+  color: var(--text);
+}
+
+/* ---------- Calibración ---------- */
+.calib-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #000;
+  border: 1px solid var(--border);
+  box-shadow: var(--fx-sunken);
+}
+
+.calib-card .row {
+  justify-content: flex-end;
+}
+
+.calib-card .row > .btn {
+  flex: none;
+}
+
+.calib-result {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #000;
+  border: 1px solid var(--border);
+  box-shadow: var(--fx-sunken);
+}
+
+.calib-quality {
+  margin: 0 0 6px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.calib-grid {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 14px;
+  margin: 0 0 6px;
+  font-size: 12px;
+}
+
+.calib-grid dt {
+  color: var(--subtle);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 10px;
+  align-self: center;
+}
+
+.calib-grid dd {
+  margin: 0;
+  color: var(--text);
+}
+
+.calib-grid small {
+  color: var(--muted);
+}
+
+/* Calidad con forma y color: buena (verde), dudosa (gris), mala (ámbar). */
+.pill-quality {
+  display: inline-flex;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  vertical-align: 1px;
+}
+
+.pill-quality.q-buena {
+  background: var(--current-bg);
+  color: var(--current-fg);
+}
+
+.pill-quality.q-dudosa {
+  background: var(--neutral-bg);
+  color: var(--neutral-fg);
+}
+
+.pill-quality.q-mala {
+  background: var(--error-bg);
+  color: var(--error-fg);
+}

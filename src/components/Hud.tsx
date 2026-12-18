@@ -2,6 +2,7 @@ import distance from '@turf/distance'
 import { confidenceOf } from '../nav/fusion'
 import { MAX_GPS_ACCURACY_M } from '../nav/gpsQuality'
 import { useNav } from '../store/navStore'
+import { useCalibration } from '../store/calibrationStore'
 import { usePhotos } from '../store/photoStore'
 
 const CARDINALS = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO']
@@ -24,6 +25,7 @@ export function Hud() {
   const gpsUsed = useNav((s) => s.gpsUsed)
   const gpsReceived = useNav((s) => s.gpsReceived)
   const photoCount = usePhotos((s) => s.photos.length)
+  const calSession = useCalibration((s) => s.session)
 
   if (sensorStatus !== 'active' && phase !== 'navigating') return null
 
@@ -39,6 +41,13 @@ export function Hud() {
         value={gpsError ? 'sin señal' : gps ? `±${Math.round(gps.accuracy)} m` : 'buscando…'}
         tone={signalOk ? 'ok' : 'warn'}
       />
+      {phase === 'calibrating' && calSession && (
+        <>
+          <Stat label="Puntos" value={String(calSession.points.length)} />
+          <Stat label="Tramos" value={String(calSession.segments.length)} />
+          <Stat label="Pasos" value={String(calSession.segment?.steps ?? 0)} />
+        </>
+      )}
       {phase === 'navigating' && (
         <>
           <Stat

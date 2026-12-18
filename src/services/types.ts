@@ -92,3 +92,27 @@ export interface PhotoMeta {
 export interface PhotoRecord extends PhotoMeta {
   blob: Blob
 }
+
+/** Punto de coordenadas conocidas para anclar la posición (partida, correcciones, calibración). */
+export interface KnownPoint {
+  id: string
+  name: string
+  position: LngLat
+  createdAt: number
+}
+
+/** Perfil de calibración por tramos del dispositivo. Opcional y borrable. */
+export interface CalibrationProfile {
+  /** Si es false se guarda pero no se aplica. */
+  enabled: boolean
+  /** Longitud de paso efectiva (m). */
+  stepLength: number
+  /** Sesgo de la brújula (°): se resta al rumbo medido. */
+  headingBias: number
+  scale: number
+  residualPct: number
+  segments: number
+  totalDistanceM: number
+  quality: 'buena' | 'dudosa' | 'mala'
+  createdAt: number
+}

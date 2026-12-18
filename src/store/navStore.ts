@@ -12,8 +12,15 @@ import type { GpsFix } from '../sensors/gps'
  * navigating → fusión de pasos + GPS (filtro de Kalman) desde A.
  *              Con `correcting` el usuario marca un punto conocido (anclaje).
  * finished   → punto B marcado (o recorrido guardado cargado)
+ * calibrating → calibración por tramos (opcional), ver calibrationStore
  */
-export type Phase = 'idle' | 'placing-a' | 'navigating' | 'finished'
+export type Phase = 'idle' | 'placing-a' | 'navigating' | 'finished' | 'calibrating'
+
+/** Calibración aplicada a la navegación (opcional). */
+export interface AppliedCalibration {
+  stepLength: number
+  headingBias: number
+}
 export type SensorStatus = 'off' | 'requesting' | 'active' | 'denied' | 'unavailable'
 
 /** Límite del registro de lecturas GPS por recorrido (~1 h a 1 Hz). */
@@ -25,9 +32,15 @@ interface NavState {
   error: string | null
   gpsError: string | null
 
+  /** Rumbo corregido con la calibración (el que usa la navegación). */
   heading: number | null
+  /** Rumbo de la brújula sin corregir. */
+  rawHeading: number | null
   gps: GpsFix | null
+  /** Longitud de paso manual. */
   stepLength: number
+  /** Calibración en uso, o null. Si existe, su longitud de paso sustituye a la manual. */
+  calibration: AppliedCalibration | null
   /** Si es false se navega solo con pasos y brújula. */
   gpsCorrection: boolean
 
@@ -61,7 +74,9 @@ interface NavState {
   headingUp: boolean
 
   setSensorStatus: (status: SensorStatus, error?: string | null) => void
-  setHeading: (deg: number) => void
+  setHeading: (rawDeg: number) => void
+  setCalibration: (c: AppliedCalibration | null) => void
+  startCalibrating: () => void
   setGpsError: (message: string | null) => void
   setStepLength: (m: number) => void
   setGpsCorrection: (v: boolean) => void
@@ -106,15 +121,26 @@ export const useNav = create<NavState>()((set, get) => ({
   error: null,
   gpsError: null,
   heading: null,
+  rawHeading: null,
   gps: null,
   stepLength: 0.7,
+  calibration: null,
   gpsCorrection: true,
   ...emptyTrip,
   follow: true,
   headingUp: false,
 
   setSensorStatus: (sensorStatus, error = null) => set({ sensorStatus, error }),
-  setHeading: (heading) => set({ heading }),
+  setHeading: (raw) => {
+    const bias = get().calibration?.headingBias ?? 0
+    set({ rawHeading: raw, heading: (((raw - bias) % 360) + 360) % 360 })
+  },
+  setCalibration: (calibration) => {
+    const raw = get().rawHeading
+    const bias = calibration?.headingBias ?? 0
+    set({ calibration, heading: raw == null ? null : (((raw - bias) % 360) + 360) % 360 })
+  },
+  startCalibrating: () => set({ ...emptyTrip, phase: 'calibrating', follow: false }),
   setGpsError: (gpsError) => set({ gpsError }),
   setStepLength: (stepLength) => set({ stepLength }),
   setGpsCorrection: (gpsCorrection) => set({ gpsCorrection }),
@@ -122,8 +148,9 @@ export const useNav = create<NavState>()((set, get) => ({
   setHeadingUp: (headingUp) => set({ headingUp }),
 
   registerStep: () => {
-    const { phase, estimate, heading, stepLength, trail, steps, segment } = get()
+    const { phase, estimate, heading, calibration, trail, steps, segment } = get()
     if (phase !== 'navigating' || !estimate || heading == null) return
+    const stepLength = calibration?.stepLength ?? get().stepLength
     const next = applyStep(estimate, heading, stepLength)
     set({
       estimate: next,
@@ -222,7 +249,7 @@ export const useNav = create<NavState>()((set, get) => ({
         fixes: s.manualFixes,
         segments: s.segments,
         gpsLog: s.gpsLog,
-        stepLength: s.stepLength,
+        stepLength: s.calibration?.stepLength ?? s.stepLength,
       })
       .catch((err: unknown) => set({ error: `No se pudo guardar el recorrido: ${String(err)}` }))
   },

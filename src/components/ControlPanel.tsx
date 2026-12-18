@@ -1,10 +1,14 @@
 import { useEffect, useRef } from 'react'
 import { useMap, type MapRef } from 'react-map-gl/maplibre'
 import { disableSensors, enableSensors } from '../nav/controller'
+import { useCalibration } from '../store/calibrationStore'
+import { useKnownPoints } from '../store/knownPointStore'
 import { useNav } from '../store/navStore'
 import { useZones } from '../store/zoneStore'
 import { usePhotos } from '../store/photoStore'
+import { CalibrationCard, CalibrationPanel } from './CalibrationPanel'
 import { ErrorNote } from './ErrorNote'
+import { KnownPointsPanel } from './KnownPointsPanel'
 import { MAP_ID } from './mapId'
 import { PhotoButton } from './PhotoButton'
 import { SegmentNote } from './SegmentNote'
@@ -18,6 +22,9 @@ export function ControlPanel({ navigationAvailable }: { navigationAvailable: boo
   const zoneMode = useZones((s) => s.mode)
   const zoneCount = useZones((s) => s.zones.length)
   const openZones = useZones((s) => s.openList)
+  const pointsMode = useKnownPoints((s) => s.mode)
+  const pointCount = useKnownPoints((s) => s.points.length)
+  const openPoints = useKnownPoints((s) => s.openList)
   const photoError = usePhotos((s) => s.error)
   const panelRef = usePanelHeight(map)
 
@@ -30,6 +37,13 @@ export function ControlPanel({ navigationAvailable }: { navigationAvailable: boo
   const start = async () => {
     const ok = await enableSensors()
     if (ok) useNav.getState().startPlacingA()
+  }
+
+  const startCalibration = async () => {
+    const ok = await enableSensors()
+    if (!ok) return
+    useNav.getState().startCalibrating()
+    useCalibration.getState().start()
   }
 
   const placeA = () => {
@@ -62,11 +76,34 @@ export function ControlPanel({ navigationAvailable }: { navigationAvailable: boo
     )
   }
 
+  if (pointsMode !== 'closed') {
+    return (
+      <div className="panel" ref={panelRef}>
+        <p className="eyebrow">Puntos conocidos</p>
+        <KnownPointsPanel />
+      </div>
+    )
+  }
+
+  if (nav.phase === 'calibrating') {
+    return (
+      <div className="panel" ref={panelRef}>
+        <p className="eyebrow">Calibración por tramos</p>
+        <CalibrationPanel />
+      </div>
+    )
+  }
+
   const canEditZones = nav.phase === 'idle' || nav.phase === 'finished'
   const zonesButton = canEditZones && (
-    <button className="btn zones" onClick={openZones}>
-      Zonas ({zoneCount})
-    </button>
+    <div className="row">
+      <button className="btn zones" onClick={openZones}>
+        Zonas ({zoneCount})
+      </button>
+      <button className="btn" onClick={openPoints}>
+        Puntos ({pointCount})
+      </button>
+    </div>
   )
 
   return (
@@ -79,7 +116,7 @@ export function ControlPanel({ navigationAvailable }: { navigationAvailable: boo
         <>
           <p className="panel-note">
             La navegación solo está disponible en el teléfono. Aquí puedes explorar el mapa, dibujar
-            zonas y ver el último recorrido guardado en este dispositivo.
+            zonas, definir puntos conocidos y ver el último recorrido guardado en este dispositivo.
           </p>
           {zonesButton}
         </>
@@ -93,6 +130,7 @@ export function ControlPanel({ navigationAvailable }: { navigationAvailable: boo
                 Distancia que avanzas en cada paso. La app cuenta tus pasos con el acelerómetro y
                 los multiplica por este valor. Si el recorrido se queda corto, súbelo; si se pasa,
                 bájalo. Para medirla: camina 10 pasos normales, mide la distancia y divídela entre 10.
+                Con la calibración en uso, se usa el paso calibrado.
               </>
             }
           >
@@ -104,7 +142,8 @@ export function ControlPanel({ navigationAvailable }: { navigationAvailable: boo
                 min={0.3}
                 max={1.2}
                 step={0.05}
-                value={nav.stepLength}
+                value={nav.calibration ? Number(nav.calibration.stepLength.toFixed(2)) : nav.stepLength}
+                disabled={nav.calibration != null}
                 onChange={(e) => {
                   const v = Number(e.target.value)
                   if (v > 0) nav.setStepLength(v)
@@ -114,12 +153,11 @@ export function ControlPanel({ navigationAvailable }: { navigationAvailable: boo
             </label>
           </WithHint>
           <GpsToggle />
-          <div className="row">
-            {zonesButton}
-            <button className="btn primary" disabled={nav.sensorStatus === 'requesting'} onClick={start}>
-              {nav.sensorStatus === 'requesting' ? 'Pidiendo permisos…' : 'Iniciar navegación'}
-            </button>
-          </div>
+          <CalibrationCard onCalibrate={startCalibration} />
+          {zonesButton}
+          <button className="btn primary" disabled={nav.sensorStatus === 'requesting'} onClick={start}>
+            {nav.sensorStatus === 'requesting' ? 'Pidiendo permisos…' : 'Iniciar navegación'}
+          </button>
         </>
       )}
 
@@ -138,8 +176,9 @@ export function ControlPanel({ navigationAvailable }: { navigationAvailable: boo
             }
           >
             <p className="panel-note">
-              Párate en un punto que conozcas y mueve el mapa hasta que la mira quede sobre él.
-              Al caminar, sostén el teléfono apuntando hacia donde vas.
+              Párate en un punto que conozcas: tócalo si es un punto conocido del mapa, o mueve el
+              mapa hasta que la mira quede sobre él. Al caminar, sostén el teléfono apuntando hacia
+              donde vas.
             </p>
           </WithHint>
           <div className="row">
@@ -156,7 +195,8 @@ export function ControlPanel({ navigationAvailable }: { navigationAvailable: boo
       {nav.phase === 'navigating' && nav.correcting && (
         <>
           <p className="panel-note">
-            Mueve el mapa hasta que la mira quede sobre el punto conocido donde estás parado.
+            Toca el punto conocido donde estás parado, o mueve el mapa hasta que la mira quede
+            sobre él.
           </p>
           <div className="row">
             <button className="btn" onClick={nav.cancelCorrecting}>
@@ -227,12 +267,12 @@ export function ControlPanel({ navigationAvailable }: { navigationAvailable: boo
       )}
 
       {nav.phase === 'finished' && navigationAvailable && (
-        <div className="row">
+        <>
           {zonesButton}
           <button className="btn primary" onClick={nav.reset}>
             Nuevo recorrido
           </button>
-        </div>
+        </>
       )}
     </div>
   )
@@ -270,6 +310,7 @@ const EYEBROW: Record<string, string> = {
   navigating: 'En recorrido',
   correcting: 'Corregir posición',
   finished: 'Recorrido terminado',
+  calibrating: 'Calibración por tramos',
 }
 
 /**

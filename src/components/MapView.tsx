@@ -3,6 +3,8 @@ import { useEffect, useMemo, useRef } from 'react'
 import { Layer, Map, Marker, Source, useMap, type MapRef } from 'react-map-gl/maplibre'
 import { getCurrentFix, loadLastView, LOCATE_MAX_DURATION_MS, LOCATE_ZOOM, saveLastView } from '../lib/location'
 import type { LngLat } from '../nav/fusion'
+import { useCalibration } from '../store/calibrationStore'
+import { useKnownPoints } from '../store/knownPointStore'
 import { useNav } from '../store/navStore'
 import { usePhotos } from '../store/photoStore'
 import { closedRing, useZones, zoneCenter, zonesAt } from '../store/zoneStore'
@@ -75,6 +77,8 @@ export function MapView() {
       <Trail />
       <ZoneLabels />
       <PointMarkers />
+      <CalibrationMarkers />
+      <KnownPointMarkers />
       <PhotoMarkers />
       <GpsMarker />
       <PositionMarker />
@@ -162,6 +166,8 @@ function CameraController({ userMoved }: { userMoved: React.RefObject<boolean> }
 }
 
 const EMPTY = { type: 'FeatureCollection' as const, features: [] }
+/** Marcadores solo informativos: dejan pasar los toques a los que se pueden tocar debajo. */
+const NO_POINTER = { pointerEvents: 'none' as const }
 // Colores del mapa según Rosetta: neutros para lo observado, rojo solo para
 // marcadores, selección y lo que se está dibujando.
 const TRAIL_COLOR = '#fafafa'
@@ -353,6 +359,72 @@ function PhotoMarkers() {
   )
 }
 
+/**
+ * Puntos conocidos. Se pueden tocar al marcar el punto de partida, al corregir
+ * y al calibrar: la app usa sus coordenadas exactas en lugar de la mira.
+ */
+function KnownPointMarkers() {
+  const points = useKnownPoints((s) => s.points)
+  const phase = useNav((s) => s.phase)
+  const correcting = useNav((s) => s.correcting)
+  const calibrating = useCalibration((s) => s.session != null && s.fit == null)
+  const selectable = phase === 'placing-a' || correcting || (phase === 'calibrating' && calibrating)
+
+  const choose = (position: LngLat) => {
+    const nav = useNav.getState()
+    if (nav.phase === 'placing-a') nav.placeA(position)
+    else if (nav.correcting) nav.applyManualFix(position)
+    else if (nav.phase === 'calibrating') useCalibration.getState().mark(position)
+  }
+
+  return (
+    <>
+      {points.map((p) => (
+        <Marker key={p.id} longitude={p.position[0]} latitude={p.position[1]} anchor="center">
+          <button
+            className={`known-point ${selectable ? 'selectable' : ''}`}
+            aria-label={selectable ? `Usar el punto ${p.name}` : `Punto ${p.name}`}
+            disabled={!selectable}
+            onClick={() => choose(p.position)}
+          >
+            <span className="known-point-mark" aria-hidden />
+            <span className="known-point-name">{p.name}</span>
+          </button>
+        </Marker>
+      ))}
+    </>
+  )
+}
+
+/** Durante la calibración: puntos marcados, tramos y posición según los pasos. */
+function CalibrationMarkers() {
+  const session = useCalibration((s) => s.session)
+  const heading = useNav((s) => s.rawHeading)
+  const phase = useNav((s) => s.phase)
+  if (phase !== 'calibrating' || !session) return null
+  return (
+    <>
+      {session.points.map((p, i) => (
+        <Marker key={i} longitude={p[0]} latitude={p[1]} anchor="center" style={NO_POINTER}>
+          <div className="pin pin-fix">C{i + 1}</div>
+        </Marker>
+      ))}
+      {session.estimate && session.points.length > 0 && (
+        <Marker
+          longitude={session.estimate[0]}
+          latitude={session.estimate[1]}
+          anchor="center"
+          rotation={heading ?? 0}
+          rotationAlignment="map"
+          style={NO_POINTER}
+        >
+          <div className={heading == null ? 'me me-no-heading' : 'me'} />
+        </Marker>
+      )}
+    </>
+  )
+}
+
 function PointMarkers() {
   const pointA = useNav((s) => s.pointA)
   const pointB = useNav((s) => s.pointB)
@@ -360,17 +432,17 @@ function PointMarkers() {
   return (
     <>
       {fixes.map((p, i) => (
-        <Marker key={i} longitude={p[0]} latitude={p[1]} anchor="center">
+        <Marker key={i} longitude={p[0]} latitude={p[1]} anchor="center" style={NO_POINTER}>
           <div className="pin pin-fix">{i + 1}</div>
         </Marker>
       ))}
       {pointA && (
-        <Marker longitude={pointA[0]} latitude={pointA[1]} anchor="center">
+        <Marker longitude={pointA[0]} latitude={pointA[1]} anchor="center" style={NO_POINTER}>
           <div className="pin pin-a">A</div>
         </Marker>
       )}
       {pointB && (
-        <Marker longitude={pointB[0]} latitude={pointB[1]} anchor="center">
+        <Marker longitude={pointB[0]} latitude={pointB[1]} anchor="center" style={NO_POINTER}>
           <div className="pin pin-b">B</div>
         </Marker>
       )}
@@ -384,7 +456,7 @@ function GpsMarker() {
   const gps = useNav((s) => s.gps)
   if (!gps) return null
   return (
-    <Marker longitude={gps.position[0]} latitude={gps.position[1]} anchor="center">
+    <Marker longitude={gps.position[0]} latitude={gps.position[1]} anchor="center" style={NO_POINTER}>
       <div className="gps-dot" title={`GPS ±${Math.round(gps.accuracy)} m`} />
     </Marker>
   )
@@ -403,6 +475,7 @@ function PositionMarker() {
       anchor="center"
       rotation={heading ?? 0}
       rotationAlignment="map"
+      style={NO_POINTER}
     >
       <div className={`${heading == null ? 'me me-no-heading' : 'me'} ${correcting ? 'me-faded' : ''}`} />
     </Marker>

@@ -3,6 +3,7 @@ import { startGps } from '../sensors/gps'
 import { angleDiff, startHeading } from '../sensors/heading'
 import { startStepDetector } from '../sensors/steps'
 import { keepScreenOn } from '../sensors/wakeLock'
+import { useCalibration } from '../store/calibrationStore'
 import { useNav } from '../store/navStore'
 
 /** Si en este tiempo no llega ningún dato del acelerómetro, el dispositivo no sirve para navegar. */
@@ -50,7 +51,15 @@ export async function enableSensors(): Promise<boolean> {
   let motionAlive = false
   cleanups.push(
     startStepDetector(
-      () => useNav.getState().registerStep(),
+      () => {
+        const nav = useNav.getState()
+        // Calibrando: el paso se mide con el rumbo sin corregir.
+        if (nav.phase === 'calibrating') {
+          if (nav.rawHeading != null) useCalibration.getState().step(nav.rawHeading)
+        } else {
+          nav.registerStep()
+        }
+      },
       () => {
         motionAlive = true
       },

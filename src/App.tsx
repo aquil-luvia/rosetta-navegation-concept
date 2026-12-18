@@ -11,6 +11,8 @@ import { dataService } from './services/dataService'
 import { useNav } from './store/navStore'
 import { usePhotos } from './store/photoStore'
 import { useZones } from './store/zoneStore'
+import { useCalibration } from './store/calibrationStore'
+import { useKnownPoints } from './store/knownPointStore'
 
 function App() {
   const caps = useMemo(() => detectCapabilities(), [])
@@ -18,11 +20,15 @@ function App() {
   const phase = useNav((s) => s.phase)
   const correcting = useNav((s) => s.correcting)
   const tripId = useNav((s) => s.tripId)
+  const addingPoint = useKnownPoints((s) => s.mode === 'adding')
+  const calibrating = useCalibration((s) => s.session != null && s.fit == null) && phase === 'calibrating'
   const navigationAvailable = canNavigate(caps) && sensorStatus !== 'unavailable'
 
   // Mostrar el último recorrido guardado en este dispositivo (también en PC).
   useEffect(() => {
     void useZones.getState().load()
+    void useKnownPoints.getState().load()
+    void useCalibration.getState().load()
     dataService
       .loadLastSession()
       .then((s) => {
@@ -42,8 +48,8 @@ function App() {
     <MapProvider>
       <div className="app">
         <MapView />
-        {(phase === 'placing-a' || correcting) && (
-          <div className={correcting ? 'crosshair crosshair-fix' : 'crosshair'} aria-hidden />
+        {(phase === 'placing-a' || correcting || addingPoint || calibrating) && (
+          <div className={correcting || calibrating ? 'crosshair crosshair-fix' : 'crosshair'} aria-hidden />
         )}
         <Topbar />
         <Hud />

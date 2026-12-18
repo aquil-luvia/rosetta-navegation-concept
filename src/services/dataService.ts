@@ -1,5 +1,5 @@
 import { createStore, del, get, set, update, values } from 'idb-keyval'
-import type { PhotoMeta, PhotoRecord, SavedSession, Zone } from './types'
+import type { CalibrationProfile, KnownPoint, PhotoMeta, PhotoRecord, SavedSession, Zone } from './types'
 
 /**
  * Punto único de acceso a los datos. Hoy todo se guarda en el dispositivo
@@ -10,6 +10,13 @@ import type { PhotoMeta, PhotoRecord, SavedSession, Zone } from './types'
 export interface DataService {
   listZones(): Promise<Zone[]>
   saveZones(zones: Zone[]): Promise<void>
+
+  listKnownPoints(): Promise<KnownPoint[]>
+  saveKnownPoints(points: KnownPoint[]): Promise<void>
+
+  loadCalibration(): Promise<CalibrationProfile | null>
+  saveCalibration(profile: CalibrationProfile): Promise<void>
+  deleteCalibration(): Promise<void>
 
   saveSession(session: SavedSession): Promise<void>
   loadLastSession(): Promise<SavedSession | null>
@@ -25,6 +32,8 @@ export interface DataService {
 // ---------------------------------------------------------------------------
 
 const ZONES_KEY = 'navegacion-concept:zones'
+const KNOWN_POINTS_KEY = 'navegacion-concept:known-points'
+const CALIBRATION_KEY = 'navegacion-concept:calibration'
 const SESSIONS_KEY = 'sessions'
 // Metadatos y binarios en almacenes separados: listar fotos no carga las imágenes.
 const photoMetaStore = createStore('navegacion-concept-photo-meta', 'meta')
@@ -38,6 +47,28 @@ const localDataService: DataService = {
 
   async saveZones(zones) {
     localStorage.setItem(ZONES_KEY, JSON.stringify(zones))
+  },
+
+  async listKnownPoints() {
+    const raw = localStorage.getItem(KNOWN_POINTS_KEY)
+    return raw ? (JSON.parse(raw) as KnownPoint[]) : []
+  },
+
+  async saveKnownPoints(points) {
+    localStorage.setItem(KNOWN_POINTS_KEY, JSON.stringify(points))
+  },
+
+  async loadCalibration() {
+    const raw = localStorage.getItem(CALIBRATION_KEY)
+    return raw ? (JSON.parse(raw) as CalibrationProfile) : null
+  },
+
+  async saveCalibration(profile) {
+    localStorage.setItem(CALIBRATION_KEY, JSON.stringify(profile))
+  },
+
+  async deleteCalibration() {
+    localStorage.removeItem(CALIBRATION_KEY)
   },
 
   async saveSession(session) {
