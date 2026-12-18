@@ -1,6 +1,6 @@
 # 4. Plan y casos de prueba
 
-Norma de referencia: IEEE 829. Versión 1.0, 17/12/2026.
+Norma de referencia: IEEE 829. Versión 1.1, 17/12/2026.
 
 ## Índice
 
@@ -73,6 +73,17 @@ Escenarios de simulación de unos 200 m al norte salvo indicación.
 | CP19 | Navegar, corregir en puntos conocidos y ver el rastro | RF10, RF20 | Campo | La corrección lleva la posición al punto y endereza el tramo |
 | CP20 | Recorrido con anclajes de coordenadas conocidas medidas con referencia externa | RNF05 | Campo | Error en cada anclaje ≤ 1 m |
 
+### 4.3.5 Puntos conocidos y calibración
+
+| ID | Prueba | Requisito | Tipo | Resultado esperado |
+|---|---|---|---|---|
+| CP21 | Triángulo de 3 × 60 m, paso real 0,75 m, configurado 0,70 m, brújula +4°, puntos exactos | RF27 | Simulación | Paso 0,75 m y sesgo +4° dentro de 0,1°, calidad buena |
+| CP22 | El mismo con puntos de ±0,3 m (GCP) y con puntos de ±2 m (OSM) | RF27 | Simulación | ±0,3 m: calidad buena. ±2 m: calidad dudosa |
+| CP23 | Solo dos tramos hacia el norte | RF27 | Simulación | Calidad dudosa con los avisos de pocos tramos, una dirección y recorrido corto |
+| CP24 | Calibrar tocando 3 puntos en triángulo con pasos simulados, guardar, apagar y borrar | RF27 a RF29 | Navegador | Resultado coherente con el recorrido simulado, perfil guardado, `enabled = false` al apagar, sin perfil al borrar |
+| CP25 | Tocar un punto conocido con el anillo de la señal encima | RF26 | Navegador | El toque llega al punto conocido |
+| CP26 | Calibración y navegación en campo con puntos conocidos | RF25 a RF29 | Campo | La desviación de los tramos al navegar baja respecto de la versión sin calibrar |
+
 ## 4.4 Criterios de aprobación
 
 1. Simulación: la fusión mejora a PDR solo en CP03, CP04, CP08 y CP09, y CP05 a CP07 y CP12 dan el resultado esperado.
@@ -92,7 +103,9 @@ Escenarios de simulación de unos 200 m al norte salvo indicación.
 | 17/12/2026 | v0.6.1 | CP19 | Campo: el motor de barrera funcionaba bien |
 | 17/12/2026 | v0.7.0 | CP03 a CP09, CP12, CP14 | Simulación: aprobado. Tabla de abajo |
 | 17/12/2026 | v0.7.0 | CP10, CP13 | Navegador: aprobado |
-| | v0.7.0 | CP11, CP20 | Pendiente |
+| 17/12/2026 | v0.8.0 | CP21 a CP23 | Simulación: aprobado. Tabla de abajo |
+| 17/12/2026 | v0.8.0 | CP24, CP25 | Navegador: aprobado tras corregir CP25 (el anillo de la señal tapaba el punto, D24) |
+| | v0.7.0, v0.8.0 | CP11, CP20, CP26 | Pendiente |
 
 Simulación v0.7.0, error final de posición:
 
@@ -107,3 +120,15 @@ Simulación v0.7.0, error final de posición:
 | CP09 Recorrido en L | 107 m | 9,3 m | 5,0 m | 50 usadas |
 
 En CP04 la fusión mejora a PDR solo pero queda por encima del sesgo de la señal (8 m): el filtro no puede distinguir qué fuente está sesgada. Los anclajes son la única referencia que lo resuelve.
+
+Simulación v0.8.0, calibración (valores reales: paso 0,75 m salvo indicación, brújula +4°):
+
+| Caso | Paso calibrado | Sesgo | Residuo | Calidad |
+|---|---|---|---|---|
+| CP21 Triángulo, puntos exactos | 0,750 m | +3,97° | 0,1 % | Buena |
+| CP22 Triángulo, puntos ±0,3 m | 0,745 m | +4,02° | 0,5 % | Buena |
+| CP22 Triángulo, puntos ±2 m | 0,761 m | +2,32° | 3,2 % | Dudosa |
+| Cuadrado 6 × 40 m, paso real 0,68 m, brújula −3°, puntos ±0,3 m | 0,677 m | −3,19° | 1,1 % | Buena |
+| CP23 Dos tramos al norte | 0,751 m | +4,11° | 0,7 % | Dudosa |
+
+En navegador (CP24), con 3 tramos de 25, 25 y 36 m caminados con pasos de 0,70 m sin sesgo: paso 0,71 m (+1,3 %), brújula 0,0°, residuo 2,5 %, calidad dudosa por recorrido menor de 100 m.

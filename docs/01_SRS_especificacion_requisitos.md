@@ -1,6 +1,6 @@
 # 1. Especificación de requisitos de software (SRS)
 
-Norma de referencia: IEEE 29148. Versión 1.0, 17/12/2026.
+Norma de referencia: IEEE 29148. Versión 1.1, 17/12/2026.
 
 ## Índice
 
@@ -23,8 +23,9 @@ Especificar, de forma verificable, lo que debe cumplir la navegación en campo d
 |---|---|
 | PWA accesible desde PC y teléfono, con navegación solo en teléfono | Navegación con la pantalla apagada o la app en segundo plano |
 | Estimación de posición por pasos y brújula (PDR) desde un punto conocido | Navegación con instrucciones de ruta (giro a giro) |
-| Fusión de PDR y señal con evaluación de calidad de cada lectura | Calibración adaptativa (etapa 4 de la propuesta) |
+| Fusión de PDR y señal con evaluación de calidad de cada lectura | Calibración adaptativa continua durante la navegación (etapa 4 de la propuesta) |
 | Anclajes marcados por el usuario y medición del error de cada tramo | Map matching con la ruta conocida (etapa 5) |
+| Puntos conocidos y calibración inicial por tramos, opcional y borrable | |
 | Zonas dibujadas por el usuario con aviso al pasar por ellas | Backend de Rosetta (los datos se guardan en el dispositivo) |
 | Fotos geolocalizadas con la cámara nativa | Exportación de recorridos y zonas |
 | Tema visual de Rosetta | Modo claro |
@@ -42,6 +43,9 @@ Especificar, de forma verificable, lo que debe cumplir la navegación en campo d
 | Confianza | Clasificación del margen: alta (< 3 m), media (< 8 m), baja (≥ 8 m) |
 | Recorrido | Sesión de navegación desde el punto A hasta el punto B |
 | Zona | Polígono con nombre dibujado por el usuario |
+| Punto conocido | Punto con coordenadas guardadas que se toca en el mapa para usarlo como anclaje |
+| Calibración por tramos | Estimación de la longitud de paso efectiva y del sesgo de la brújula a partir de varios tramos entre puntos conocidos |
+| Residuo | Error que queda tras aplicar la calibración, relativo a la distancia de los tramos |
 
 ### 1.1.4 Referencias
 
@@ -99,6 +103,11 @@ Especificar, de forma verificable, lo que debe cumplir la navegación en campo d
 | RF22 | Un tramo de menos de 15 m, o con error de distancia mayor del 50 % o de rumbo mayor de 45°, no cuenta para calibrar. El anómalo se avisa | CP13, CP14 |
 | RF23 | Cada recorrido guarda la medición de sus tramos (`segments`) y cada lectura de la señal con la decisión tomada (`gpsLog`) | Presentes en el recorrido guardado |
 | RF24 | Tras una corrección, la señal no puede modificar la posición durante 2 s | La primera lectura posterior se ignora por frecuencia |
+| RF25 | El usuario define puntos conocidos colocando la mira y les pone nombre. Se pueden ver y borrar | Guardados en `localStorage` con sus coordenadas |
+| RF26 | Al marcar el punto de partida, corregir o calibrar, tocar un punto conocido usa sus coordenadas exactas en lugar de la mira | El anclaje coincide con el punto. Los marcadores informativos no tapan el toque |
+| RF27 | Calibración por tramos opcional: el usuario marca puntos conocidos sucesivos caminando entre ellos. Con 2 o más tramos aptos se calculan la longitud de paso efectiva, el sesgo de la brújula, el residuo y una calidad (buena, dudosa, mala) con sus motivos | Paso real 0,75 m, configurado 0,70 m, brújula +4°, puntos exactos: 0,750 m y +3,97° (CP21) |
+| RF28 | El usuario guarda o descarta la calibración. Guardada, se aplica a la navegación: sustituye la longitud de paso manual y corrige el rumbo | Con la calibración en uso, el campo de longitud de paso muestra el valor calibrado y no se edita |
+| RF29 | La calibración se apaga con un interruptor o se borra, y la navegación vuelve a la longitud de paso manual sin corrección de rumbo | `enabled = false` y, al borrar, la clave desaparece (CP24) |
 
 ### 1.3.4 Zonas y fotos (OBJ4)
 
@@ -152,6 +161,8 @@ Especificar, de forma verificable, lo que debe cumplir la navegación en campo d
 | OBJ2 | RF12 RF13 RF14 RF17 | `nav/fusion.ts`, `nav/gpsQuality.ts` | CP03 a CP11 | v0.7.0 | Implementado, pendiente de prueba de campo |
 | OBJ3 | RF20 | `nav/fusion.ts` (`warpTrail`, `anchorAt`) | CP19 | v0.3.0 | Implementado y probado en campo |
 | OBJ3 | RF21 RF22 RF23 RF24 | `nav/segments.ts`, `store/navStore.ts` | CP12 a CP14 | v0.7.0 | Implementado, pendiente de prueba de campo |
+| OBJ3 OBJ5 | RF25 RF26 | `store/knownPointStore.ts`, `components/KnownPointsPanel.tsx`, `MapView.tsx` | CP25, CP26 | v0.8.0 | Implementado, pendiente de prueba de campo |
+| OBJ3 OBJ5 | RF27 RF28 RF29 | `nav/calibration.ts`, `store/calibrationStore.ts`, `components/CalibrationPanel.tsx` | CP21 a CP24 | v0.8.0 | Implementado, pendiente de prueba de campo |
 | OBJ4 | RF30 RF31 | `store/zoneStore.ts`, `components/ZonePanel.tsx`, `ZoneBanner.tsx` | CP15 | v0.4.1 | Implementado |
 | OBJ4 | RF32 RF33 | `store/photoStore.ts`, `lib/image.ts`, `components/Photo*.tsx` | CP16 | v0.5.0 | Implementado, cámara real sin probar |
 | OBJ5 | RNF05 | Motor de posicionamiento, anclajes | CP20 | | No alcanzado con el teléfono solo (SDD 2.6) |

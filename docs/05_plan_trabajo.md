@@ -1,6 +1,6 @@
 # 5. Plan de trabajo y estado
 
-Versión 1.0, 17/12/2026.
+Versión 1.1, 17/12/2026.
 
 ## Índice
 
@@ -20,7 +20,7 @@ Etapas de la propuesta de posicionamiento híbrido y su estado.
 | 1. Instrumentación y diagnóstico | OBJ3 | Registro de lecturas de la señal (`gpsLog`) y de cada tramo (`segments`) | Registro implementado. Falta exportarlo y la vista de diagnóstico |
 | 2. Corrección por anclajes | OBJ3 | Anclajes en el estado del motor, error por tramo | Implementado (v0.3.0 y v0.7.0) |
 | 3. Fusión pasos + señal | OBJ2 | Kalman con evaluación de calidad, rechazo de saltos | Implementado (v0.7.0), pendiente de campo |
-| 4. Calibración adaptativa | OBJ3, OBJ5 | Longitud de paso y sesgo de brújula aprendidos de los tramos | Pendiente |
+| 4. Calibración adaptativa | OBJ3, OBJ5 | Longitud de paso y sesgo de brújula aprendidos de los tramos | Calibración inicial por tramos implementada (v0.8.0). Falta el ajuste continuo durante la navegación |
 | 5. Map matching y pruebas de campo | OBJ5 | Ruta conocida, detección de desvíos, varios teléfonos | Pendiente |
 
 ## 5.2 Historial de versiones
@@ -38,6 +38,7 @@ Horas en UTC.
 | v0.6.0 | `dbca6e8` | 17/12/2026 21:51 | Tema de Rosetta |
 | v0.6.1 | `1185169` | 17/12/2026 22:04 | Centrado en la ubicación al abrir, *Mi ubicación*, `setPadding` |
 | v0.7.0 | `4b23e03` | 18/12/2026 02:23 | Fusión Kalman con evaluación de calidad, medición de tramos, confianza |
+| v0.8.0 | `b6ddac1` | 18/12/2026 02:50 | Puntos conocidos tocables, calibración por tramos opcional y borrable |
 
 ## 5.3 Hallazgos que originan los requisitos
 
@@ -51,6 +52,8 @@ Horas en UTC.
 | El navegador de PC implementa `requestPermission` de sensores | Rechazo en el navegador automatizado sin permisos | Se mantiene la petición desde un toque (RF02) |
 | La propuesta exige separar error de distancia y de rumbo | Propuesta, sección 6.2 | Medición vectorial de tramos (RF21) |
 | ±1 m no es alcanzable con la señal del teléfono ni con anclajes marcados sobre OSM | SDD 2.6 | Pendientes 3 y 4 |
+| El anillo de la señal tapaba el punto conocido justo cuando el usuario está sobre él | Prueba en navegador de la calibración | D24 |
+| La navegación se usará en el mapa de Rosetta para que el operador verifique cuadrante por cuadrante | Responsable del proyecto, capturas del mapa de Rosetta (ortomosaico, GCP, cuadrantes) | La app privada de Rosetta usará este repositorio. Los GCP y esquinas de cuadrante son candidatos a puntos conocidos con coordenadas medidas (pendiente 3) |
 
 ## 5.4 Estado al 17/12/2026
 
@@ -61,7 +64,8 @@ Horas en UTC.
 | Fotos | Implementado, cámara real sin probar | CP16 |
 | Tema de Rosetta y centrado al abrir | Implementado | CP17, CP18 |
 | Fusión v0.7.0 y medición de tramos | Implementado, pendiente de campo | CP03 a CP14 |
-| Documentación | Versión 1.0 | Esta carpeta |
+| Puntos conocidos y calibración por tramos | Implementado, pendiente de campo | CP21 a CP25 |
+| Documentación | Versión 1.1 | Esta carpeta |
 | Precisión de ±1 m | No alcanzada | SDD 2.6 |
 
 ## 5.5 Pendientes abiertos
@@ -70,13 +74,13 @@ Horas en UTC.
 |---|---|---|
 | 1 | Prueba de campo de v0.7.0 frente a v0.6.1 en la misma ruta | CP11. Decidir el motor |
 | 2 | Ofrecer el modo barrera (v0.6.1) como alternativa en el interruptor si en campo funciona mejor | D06 |
-| 3 | Anclajes con coordenadas medidas: elegir un punto conocido (GCP de Rosetta, extremo de cama) en lugar de colocar la mira sobre OSM | Requisito para ±1 m (SDD 2.6) |
+| 3 | Cargar puntos conocidos con coordenadas medidas (GCP y esquinas de cuadrante de Rosetta) en lugar de definirlos con la mira sobre OSM. La selección tocando el punto ya existe (v0.8.0) | Requisito para ±1 m (SDD 2.6) |
 | 4 | Soporte de receptor RTK externo: confiar en lecturas con `accuracy` menor de 1 m | Requisito para ±1 m continuo (SDD 2.6) |
 | 5 | Exportar el recorrido (`segments`, `gpsLog`, rastro) como archivo | Ajustar los parámetros con datos de campo (etapa 1) |
-| 6 | Calibración adaptativa de longitud de paso y sesgo de brújula | Etapa 4 |
+| 6 | Ajuste continuo de la calibración con las correcciones durante la navegación | Etapa 4 (la calibración inicial ya existe) |
 | 7 | Map matching con la ruta conocida y detección de desvíos | Etapa 5 |
 | 8 | Deshacer una corrección mal marcada | Riesgo 3 de la propuesta |
-| 9 | Recordar la longitud de paso en el dispositivo | Hoy vuelve a 0,70 m al abrir |
+| 9 | Recordar la longitud de paso manual en el dispositivo | Hoy vuelve a 0,70 m al abrir. La calibrada sí se guarda |
 | 10 | Autoguardado del recorrido en curso | El sistema puede cerrar la app al abrir la cámara |
 | 11 | Exportar e importar zonas en GeoJSON | Las zonas no pasan del PC al teléfono |
 | 12 | Pedir almacenamiento persistente (`navigator.storage.persist`) | Evitar que el navegador borre fotos y recorridos |

@@ -1,6 +1,6 @@
 # 2. Descripción de diseño de software (SDD)
 
-Norma de referencia: IEEE 1016. Versión 1.0, 17/12/2026. Requisitos en el [SRS](01_SRS_especificacion_requisitos.md).
+Norma de referencia: IEEE 1016. Versión 1.1, 17/12/2026. Requisitos en el [SRS](01_SRS_especificacion_requisitos.md).
 
 ## Índice
 
@@ -15,7 +15,7 @@ Norma de referencia: IEEE 1016. Versión 1.0, 17/12/2026. Requisitos en el [SRS]
 
 ## 2.1 Introducción
 
-Describe cómo se implementan los requisitos RF01 a RF42: la estructura del proyecto, los datos que se guardan, el motor que estima la posición y sus parámetros, y las decisiones tomadas hasta la versión 0.7.0.
+Describe cómo se implementan los requisitos RF01 a RF42: la estructura del proyecto, los datos que se guardan, el motor que estima la posición y sus parámetros, y las decisiones tomadas hasta la versión 0.8.0.
 
 ## 2.2 Componentes y responsabilidades
 
@@ -26,8 +26,9 @@ src/
   sensors/     heading.ts (brújula), steps.ts (pasos), gps.ts (señal), wakeLock.ts
   nav/         geo.ts (plano Este-Norte), fusion.ts (filtro de Kalman, anclajes),
                gpsQuality.ts (evaluación de cada lectura), segments.ts (medición de tramos),
-               controller.ts (arranque y parada de sensores)
-  store/       navStore.ts (recorrido), zoneStore.ts (zonas), photoStore.ts (fotos)
+               calibration.ts (ajuste de la calibración), controller.ts (sensores)
+  store/       navStore.ts (recorrido), zoneStore.ts (zonas), photoStore.ts (fotos),
+               knownPointStore.ts (puntos conocidos), calibrationStore.ts (calibración)
   services/    dataService.ts (acceso a datos), types.ts (modelos)
   lib/         capabilities.ts, location.ts, image.ts
   components/  mapa, panel, HUD, zonas, fotos, información
@@ -55,12 +56,14 @@ React 19, TypeScript, Vite 8, `maplibre-gl` 6 con `react-map-gl` 8, `zustand`, `
 | Dato | Lugar | Clave |
 |---|---|---|
 | Zonas | `localStorage` | `navegacion-concept:zones` |
+| Puntos conocidos | `localStorage` | `navegacion-concept:known-points` |
+| Perfil de calibración | `localStorage` | `navegacion-concept:calibration` |
 | Última vista del mapa | `localStorage` | `navegacion-concept:view` |
 | Recorridos | IndexedDB (almacén por defecto de `idb-keyval`) | `sessions` (lista) |
 | Metadatos de fotos | IndexedDB `navegacion-concept-photo-meta` | id de la foto |
 | Imágenes de fotos | IndexedDB `navegacion-concept-photo-blobs` | id de la foto |
 
-La longitud de paso no se guarda: vuelve a 0,70 m al abrir.
+La longitud de paso manual no se guarda: vuelve a 0,70 m al abrir. La calibrada se guarda en el perfil.
 
 ### 2.3.2 Modelos (`services/types.ts`)
 
@@ -71,6 +74,8 @@ La longitud de paso no se guarda: vuelve a 0,70 m al abrir.
 | `GpsLogEntry` | `t`, `position`, `accuracy`, `decision` (`use`, `reject`, `skip`), `reason` |
 | `Zone` | `id`, `name`, `ring` (vértices sin cerrar), `createdAt` |
 | `PhotoMeta` | `id`, `tripId`, `createdAt`, `position`, `uncertainty`, `heading`, `zones`, `width`, `height` |
+| `KnownPoint` | `id`, `name`, `position`, `createdAt` |
+| `CalibrationProfile` | `enabled`, `stepLength`, `headingBias`, `scale`, `residualPct`, `segments`, `totalDistanceM`, `quality`, `createdAt` |
 
 Las coordenadas son `[longitud, latitud]`. El `gpsLog` se limita a 4.000 lecturas por recorrido.
 
@@ -82,6 +87,9 @@ Las coordenadas son `[longitud, latitud]`. El `gpsLog` se limita a 4.000 lectura
 | `placing-a` | Sensores activos | *Marcar punto de partida*: anclaje A, tramo 1 |
 | `navigating` | Pasos y lecturas de la señal | *Corregir* (sub-estado `correcting`) o *Marcar punto B* |
 | `finished` | Punto B marcado o recorrido guardado cargado | *Nuevo recorrido* |
+| `calibrating` | *Calibrar (opcional)*: permisos y sensores | Marcar puntos sucesivos, *Terminar*, *Guardar calibración* o *Descartar* |
+
+En `placing-a`, en la corrección y en `calibrating`, los puntos conocidos se pueden tocar: el anclaje toma sus coordenadas. Los marcadores informativos (señal, flecha, A, B, correcciones) no reciben toques para no taparlos (D24).
 
 ## 2.5 Motor de posicionamiento
 
@@ -157,7 +165,28 @@ Un tramo menor de 15 m no calibra. Uno con más del 50 % o más de 45° es anóm
 
 Margen = √(mayor valor propio de `P`). Confianza alta si es menor de 3 m, media si es menor de 8 m, baja en otro caso.
 
-### 2.5.7 Parámetros
+### 2.5.7 Calibración por tramos (`calibration.ts`)
+
+Mientras se calibra, cada paso se mide con el rumbo sin corregir y la longitud de paso manual `L₀`, para medir el error real de los sensores. Cada par de puntos sucesivos cierra un tramo con la medición de 2.5.5. Con los tramos aptos (≥ 15 m, no anómalos), vectores PDR `pᵢ` y reales `rᵢ`, se ajusta la similitud 2D que mejor lleva unos a otros:
+
+```
+min Σ | rᵢ − s · R(θ) · pᵢ |²
+a = Σ pᵢ · rᵢ      b = Σ pᵢ × rᵢ      θ = atan2(b, a)      s = √(a² + b²) / Σ |pᵢ|²
+paso efectivo = L₀ · s          sesgo de brújula = θ (positivo: marca a la derecha)
+residuo = √(Σ |rᵢ − s·R(θ)·pᵢ|²) / √(Σ |rᵢ|²)
+```
+
+Los tramos largos pesan más de forma natural. Calidad:
+
+| Calidad | Condición |
+|---|---|
+| Mala | Escala fuera de 0,7 a 1,4, sesgo mayor de 25° o residuo mayor del 8 % |
+| Dudosa | Residuo mayor del 3 %, menos de 3 tramos, todos en la misma dirección (sin dos tramos que difieran 60° o más) o menos de 100 m en total |
+| Buena | En otro caso |
+
+Al aplicar el perfil, `navStore` guarda el rumbo crudo y el corregido (`rumbo − sesgo`), y usa el paso calibrado en lugar del manual. La flecha, los pasos, las fotos y los tramos usan el rumbo corregido.
+
+### 2.5.8 Parámetros
 
 | Parámetro | Valor | Archivo |
 |---|---|---|
@@ -171,6 +200,9 @@ Margen = √(mayor valor propio de `P`). Confianza alta si es menor de 3 m, medi
 | `MIN_UPDATE_INTERVAL_MS` / `GATE_D2` / `REANCHOR_STREAK` | 2 s / 13,8 / 5 | `gpsQuality.ts` |
 | `MIN_CALIBRATION_DISTANCE_M` | 15 m | `segments.ts` |
 | `ANOMALY_DISTANCE_PCT` / `ANOMALY_BEARING_DEG` | 50 % / 45° | `segments.ts` |
+| `SCALE_MIN` / `SCALE_MAX` / `MAX_BIAS_DEG` | 0,7 / 1,4 / 25° | `calibration.ts` |
+| `GOOD_RESIDUAL_PCT` / `BAD_RESIDUAL_PCT` | 3 % / 8 % | `calibration.ts` |
+| `RECOMMENDED_TOTAL_M` / `DISTINCT_DIRECTION_DEG` | 100 m / 60° | `calibration.ts` |
 
 Los valores son iniciales y no están validados en campo. Se ajustan con los `segments` y el `gpsLog` de recorridos reales.
 
@@ -195,10 +227,12 @@ Conclusiones:
 
 Para alcanzar ±1 m hacen falta al menos una de estas dos vías:
 
-1. **Anclajes con coordenadas medidas**: puntos físicos (marcadores GCP de Rosetta, extremos de cama, postes) cuyas coordenadas vengan de un levantamiento o del ortomosaico georreferenciado, no de tocar el mapa OSM. Se confirmarían eligiendo el punto, no colocando la mira. Separación de unos 15 m.
+1. **Anclajes con coordenadas medidas**: puntos físicos (marcadores GCP de Rosetta, extremos de cama, postes) cuyas coordenadas vengan de un levantamiento o del ortomosaico georreferenciado, no de tocar el mapa OSM. Desde v0.8.0 se confirman tocando el punto conocido (RF26), pero los puntos aún se definen colocando la mira sobre OSM: falta cargarlos con coordenadas medidas. Separación de unos 15 m.
 2. **Receptor RTK externo**: en Android entra como ubicación simulada desde la app del receptor; en iOS, por accesorio certificado. El navegador lo recibe por la misma API de ubicación, sin cambios de lectura. Requiere que el motor confíe en lecturas con `accuracy` menor de 1 m: hoy el mínimo de 4 m, el factor 1,5 y la corrección por correlación desperdiciarían esa precisión.
 
-Ninguna de las dos está implementada (pendientes 3 y 4 del [plan de trabajo](05_plan_trabajo.md#55-pendientes-abiertos)).
+Ninguna de las dos está completa (pendientes 3 y 4 del [plan de trabajo](05_plan_trabajo.md#55-pendientes-abiertos)).
+
+La calibración por tramos (2.5.7) reduce la deriva, pero su exactitud depende de la de los puntos: en simulación, con puntos de ±0,3 m recupera el paso con 5 mm de error y el sesgo con 0,2°; con puntos de ±2 m (OSM) el sesgo sale 1,7° desviado y la calidad baja a dudosa (CP21 a CP23).
 
 ## 2.7 Interfaz y mapa
 
@@ -234,3 +268,7 @@ Ninguna de las dos está implementada (pendientes 3 y 4 del [plan de trabajo](05
 | D18 | Tema de Rosetta. "Corrección GPS" pasa a "Combinar con la señal", "GPS" a "Señal" | Marco de diseño de Rosetta, secciones 2 y 9 |
 | D19 | Fuentes con `@fontsource` y worker en el precache | La PWA funciona sin conexión (RNF02) |
 | D20 | Publicación con GitHub Actions en cada push a `main`, `base` `/rosetta-navegation-concept/` | Nombre del repositorio en GitHub Pages |
+| D21 | Calibración inicial por tramos, opcional, con interruptor y borrado | Decisión del responsable del proyecto: un paso opcional que se descarta si no conviene |
+| D22 | Ajuste de escala y rotación sobre vectores, no solo distancias | Separa el error de longitud de paso del de brújula (propuesta, 6.2) |
+| D23 | Mientras se calibra se usan el rumbo crudo y el paso manual | Medir el error real de los sensores, no el de una calibración anterior |
+| D24 | Puntos conocidos tocables y marcadores informativos sin eventos de puntero | El anillo de la señal tapaba el punto justo cuando el usuario está sobre él |

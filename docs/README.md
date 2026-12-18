@@ -30,3 +30,4 @@ Las horas del historial de versiones se expresan en UTC. Los nombres de archivos
 | Versión | Fecha | Cambio |
 |---|---|---|
 | 1.0 | 17/12/2026 | Versión inicial: aplicación hasta v0.7.0 (fusión pasos + señal, anclajes con medición de tramos) y análisis de la precisión de ±1 m |
+| 1.1 | 17/12/2026 | v0.8.0: puntos conocidos y calibración por tramos (RF25 a RF29, SDD 2.5.7, D21 a D24, CP21 a CP26) |

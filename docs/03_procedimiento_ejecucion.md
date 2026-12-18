@@ -1,6 +1,6 @@
 # 3. Procedimiento de ejecución
 
-Versión 1.0, 17/12/2026. Diseño en el [SDD](02_SDD_descripcion_diseno.md).
+Versión 1.1, 17/12/2026. Diseño en el [SDD](02_SDD_descripcion_diseno.md).
 
 ## Índice
 
@@ -9,7 +9,8 @@ Versión 1.0, 17/12/2026. Diseño en el [SDD](02_SDD_descripcion_diseno.md).
 3. [Publicar una versión](#33-publicar-una-versión)
 4. [Instalar y actualizar en el teléfono](#34-instalar-y-actualizar-en-el-teléfono)
 5. [Prueba de campo](#35-prueba-de-campo)
-6. [Volver a una versión anterior](#36-volver-a-una-versión-anterior)
+6. [Calibración por tramos](#36-calibración-por-tramos)
+7. [Volver a una versión anterior](#37-volver-a-una-versión-anterior)
 
 ## 3.1 Entorno
 
@@ -78,7 +79,21 @@ docker compose run --rm git-luvia sh -c '
 
 Criterio: si el error de distancia de los tramos tiene siempre el mismo signo y valor parecido, la longitud de paso está mal y se corrige con `nueva = actual × (1 − error/100)`. Si lo constante es el rumbo, es un sesgo de brújula.
 
-## 3.6 Volver a una versión anterior
+## 3.6 Calibración por tramos
+
+Opcional. Se hace una vez por teléfono y persona, y se repite si cambia la forma de caminar o de llevar el teléfono.
+
+| Paso | Acción | Verificación |
+|:--:|---|---|
+| 1 | Definir de 3 a 10 puntos conocidos con *Puntos* → *Añadir punto*, a zoom máximo. Mejor si sus coordenadas son medidas (GCP, ortomosaico) | Aparecen como miras circulares con su nombre |
+| 2 | Elegir un circuito de 100 m o más, tramos de 30 m o más y al menos dos direcciones distintas, lejos de estructuras metálicas | |
+| 3 | *Calibrar (opcional)*. Pararse en el primer punto y tocarlo | Punto C1 en el mapa |
+| 4 | Caminar en línea recta al siguiente punto, al ritmo y con el teléfono como al navegar, y tocarlo. Repetir | Cada tramo muestra su distancia y sus errores |
+| 5 | *Terminar*. Revisar paso, brújula, residuo, calidad y avisos | Calidad buena o, si es dudosa, entender el motivo |
+| 6 | *Guardar calibración* o *Descartar* | Con la calibración guardada, el campo de longitud de paso muestra el valor calibrado |
+| 7 | Para dejar de usarla: apagar *Usar calibración*. Para eliminarla: *Borrar* | La navegación vuelve a la longitud de paso manual |
+
+## 3.7 Volver a una versión anterior
 
 Cada versión es un commit en `main`. Para publicar otra vez una versión anterior sin perder el historial, revertir los commits posteriores desde el contenedor y subir:
 
